@@ -100,12 +100,33 @@ const anchors={
  smite:[-7,-5,-3,-4,-12,-9,-16,6,-14,-12,-10,1],
  fence:[-6,-5,0,7,6,6,0,1,-1,-1,-1,6,-3,-1,2,1]
 }
+// Register sword poses to Eira's standing/running proportions. Each entry
+// specifies horizontal percentage and crown height above the planted foot.
+// Preserve each pose's actual reach in height, compressing only the hair band
+// vertically. The extra rows go back into the torso, not the floor.
+const swordFit={
+ duel:[[94,37],[96,43],[100,48],[100,50],[96,52],[91,52],[91,49],[91,42],
+       [89,39],[85,46],[90,53],[91,55],[92,56],[88,54],[90,54],[90,54]],
+ power:[[81,34],[85,42],[84,44],[84,44],[82,35],[84,43],[82,45],[84,46],
+        [84,48],[82,50],[84,50],[82,50],[86,51],[84,50],[82,49],[84,50]]
+}
+function drawSwordCel(id,i,sx,sy,dx){
+ const [percent,crown]=swordFit[id][i]
+ const scale=percent/100,left=round(dx*scale),width=round(112*scale)
+ const hair=id==='power'||i===0||i===2?12:percent<=92?11:10
+ const cut=94-crown
+ const source=art[id]
+ g.drawImage(source,sx,sy,112,cut,left,-94,width,cut)
+ g.drawImage(source,sx,sy+cut,112,hair,left,-crown,width,10)
+ g.drawImage(source,sx,sy+cut+hair,112,crown-hair,left,10-crown,width,crown-10)
+}
 function cel(id,i,x,y,right,bright=false,air=0){
  let sword=id==='duel'||id==='power',small=id==='fence'||sword,w=sword?112:small?96:208,h=sword?96:small?80:192
  g.save();g.translate(round(x),round(y-air));if(right)g.scale(-1,1)
  if(!quiet&&bright)g.filter='brightness(1.75)'
  let sx=(i%4)*w,sy=floor(i/4)*h,dx=-w/2-anchors[id][i]
- g.drawImage(art[id],sx,sy,w,h,dx,-h+2,w,h)
+ if(sword)drawSwordCel(id,i,sx,sy,dx)
+ else g.drawImage(art[id],sx,sy,w,h,dx,-h+2,w,h)
  if(!small&&phase===2&&!quiet){
    g.globalCompositeOperation='lighter';g.globalAlpha*=.23
    g.drawImage(art[id],sx,sy,w,h,dx,-h+2,w,h)
@@ -241,7 +262,7 @@ function chargeAura(x,y,flip,front){
    }
  }else{
    // Katana tip at the trailing edge of the held pose.
-   const X=x+side*(t<.14?34:28),Y=y-(t<.14?13:23)
+   const X=x+side*(t<.14?28:24),Y=y-(t<.14?13:23)
    if(!quiet)stampFX('aura',8+floor(t*16)%4,X,Y,14+level*23,14+level*23,0,.8)
    if(!ready)return
    const f=max(0,1-q/.24),size=24+f*43+4*sin(q*10)

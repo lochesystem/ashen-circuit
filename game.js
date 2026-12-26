@@ -325,7 +325,7 @@ function draw(){
  text('◆   INICIAR DUELO   ◆',160,234,12,sin(time*4)>0?gold:white)
  text('GAMESIR E TECLADO   /   Y • H',160,270,10,white);text('TREINAMENTO    /    T',160,295,10,ice)
  text('TREINAR ECLIPSE    /    V',160,319,10,gold)
- text('0.2.7     •     CATEDRAL DO ÚLTIMO SOL',160,341,8,'#b1b1c5')
+ text('0.2.8     •     CATEDRAL DO ÚLTIMO SOL',160,341,8,'#b1b1c5')
  return}
  g.save()
  let zoom=mode==='intro'?1+.13*max(0,1-age/2.6):p.inv>.69?1.06:1
