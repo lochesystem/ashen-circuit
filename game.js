@@ -106,10 +106,15 @@ function command(k){
  unlock()
  if(k==='mute'){mute=!mute;music.muted=mute;return}
  if(k==='fx'){quiet=!quiet;return}
+ if(execution&&mode==='play'&&['train','next'].includes(k))return
  if(k==='eclipse'&&mode==='menu'){training=true;chosen=12;start(true);return}
  if(k==='train'){training=!training;start(true);return}
- if(k==='back'){paused=false;mode='menu';training=false;return}
+ if(k==='back'){execution=null;paused=false;mode='menu';training=false;return}
  if(k==='next'&&training&&mode==='play'&&!paused){chosen=(chosen+1)%moves.length;start(true);return}
+ if(mode==='menu'&&flag('execute')&&(k==='attack'||k==='dash')){
+   training=true;chosen=0;start(true);b.x=370;b.y=239;p.x=270;p.y=250
+   bossState('break',3);beginExecution();return
+ }
  if(k!=='next'||mode==='help')act(k)
 }
 const keys={KeyJ:'attack',KeyK:'parry',KeyL:'heavy',KeyE:'execute',KeyI:'special',Space:'dash',Enter:'attack',Escape:'pause',KeyM:'mute',KeyF:'fx',KeyV:'eclipse',KeyT:'train',KeyN:'next',KeyH:'help'}
@@ -352,6 +357,12 @@ function drawEchoes(){
 }
 function draw(){
  buttons=[]
+ if(execution&&mode==='play'){
+   executionDraw()
+   if(paused){controls(true);fullscreenUI()}
+   else button(edge+614,21,13,'pause','II')
+   return
+ }
  if(mode==='menu'||mode==='help'){
  drawTitle();motes()
  if(mode==='help'){controls(false);return}
@@ -361,10 +372,10 @@ function draw(){
  text('C I R C U I T',160,164,27,gold,'serif')
  line(46,181,273,181,'#967354');text('◆',159,185,12,gold)
  box(73,215,174,30,'#090b18d5');box(73,215,174,1,gold);box(73,244,174,1,gold)
- text('◆   INICIAR DUELO   ◆',160,234,12,sin(time*4)>0?gold:white)
+ text(flag('execute')?'◆   VER EXECUÇÃO   ◆':'◆   INICIAR DUELO   ◆',160,234,12,sin(time*4)>0?gold:white)
  text('GAMESIR E TECLADO   /   Y • H',160,270,10,white);text('TREINAMENTO    /    T',160,295,10,ice)
  text('TREINAR ECLIPSE    /    V',160,319,10,gold)
- text('0.2.9     •     CATEDRAL DO ÚLTIMO SOL',160,341,8,'#b1b1c5')
+ text('0.3.0     •     CATEDRAL DO ÚLTIMO SOL',160,341,8,'#b1b1c5')
  return}
  g.save()
  let zoom=mode==='intro'?1+.13*max(0,1-age/2.6):p.inv>.69?1.06:1
@@ -428,6 +439,6 @@ function loop(now){
  draw();present?.(quiet?0:1);requestAnimationFrame(loop)
 }
 box(-wing,0,cv.width,360,'#070913');text('A S H E N    C I R C U I T',320,177,16,gold)
-Promise.all(['title','arena','duel','power','aura','slash','eclipse','parryFX','reflectFX','arcFX','flareFX','crashFX','cut','smite','stride','fence',...['hero','boss','fire','run'].flatMap(k=>Array.from({length:['boss','fire'].includes(k)?9:16},(_,i)=>k+i))].map(async id=>{
+Promise.all(['title','arena','vault','throw','duel','power','aura','slash','eclipse','parryFX','reflectFX','arcFX','flareFX','crashFX','cut','smite','stride','fence',...['hero','boss','fire','run'].flatMap(k=>Array.from({length:['boss','fire'].includes(k)?9:16},(_,i)=>k+i))].map(async id=>{
  let im=art[id]=new Image();im.src='art/'+id+'.png';await im.decode()
 })).then(()=>{palettes();ready=true;requestAnimationFrame(loop)})

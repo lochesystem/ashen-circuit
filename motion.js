@@ -92,6 +92,8 @@ function details(ground){
 }
 // Per-frame hip offsets in atlas pixels relative to the bottom centre.
 const anchors={
+ throw:[-10,-10,-9,-8,-9,-8,-9,-9,-9,-9,-10,-11,-7,8,4,-7],
+ vault:[-2,-2,-1,0,0,0,0,0,0,0,0,0,0,0,0,0],
  duel:[-5,-1,-1,-2,2,8,11,11,-5,9,6,-2,-2,-2,4,6],
  power:[-8,-2,-1,6,9,9,12,13,10,2,-2,-5,-4,2,6,12],
  eclipse:[0,-1,-1,-2,-1,-1,0,0,4,-10,-12,-15,-14,-14,-14,-10],
@@ -121,7 +123,7 @@ function drawSwordCel(id,i,sx,sy,dx){
  g.drawImage(source,sx,sy+cut+hair,112,crown-hair,left,10-crown,width,crown-10)
 }
 function cel(id,i,x,y,right,bright=false,air=0){
- let sword=id==='duel'||id==='power',small=id==='fence'||sword,w=sword?112:small?96:208,h=sword?96:small?80:192
+ let sword=id==='duel'||id==='power',hero=sword||id==='vault',small=id==='fence'||hero,w=hero?112:small?96:208,h=hero?96:small?80:192
  g.save();g.translate(round(x),round(y-air));if(right)g.scale(-1,1)
  if(!quiet&&bright)g.filter='brightness(1.75)'
  let sx=(i%4)*w,sy=floor(i/4)*h,dx=-w/2-anchors[id][i]
@@ -200,7 +202,7 @@ function bossDraw(){
    }
  }
  if(a&&['arc','rush','shot'].includes(k))blade(x,y-32,b.a,min(b.r,136),.29+.7*(1-b.rem/b.len),ember,!!(b.step%2))
- if(s==='break')text('E  ◆  EXECUTAR',x,y-107,11,gold)
+ if(s==='break')text((pad?'B':mobile?'EXEC.':'E')+'  ◆  EXECUTAR',clamp(x,62-wing,578+wing),max(61,y-107),11,gold)
 }
 
 // The katana follows a different line on each guard cel. The glint travels

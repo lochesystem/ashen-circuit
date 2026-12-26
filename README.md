@@ -1,6 +1,12 @@
-# Ashen Circuit • 0.2.9
+# Ashen Circuit • 0.3.0
 
 Uma batalha em pixel art contra Vesper, o Carrasco Divino. Twin Tails Studios.
+
+## Execução sincronizada
+
+Quebre a postura de Vesper, aproxime Eira e pressione **B** no GameSir, **E** no teclado ou **EXEC.** no toque. Eira salta e crava a espada três vezes (65 + 85 + 145 de dano). Vesper a arremessa sem causar dano. A troca de fase e a vitória aguardam a aterrissagem.
+
+Para ver a cena diretamente, abra `?execute=1` e escolha **Ver execução**. O treino continua depois da cena.
 
 ## Tela cheia e controle
 

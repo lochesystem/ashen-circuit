@@ -24,10 +24,11 @@ const moves=[
  ['Procissão','rush',.86,252,.73,.7],['Ruptura','wave',.8,350],['Eclipse','eclipse',1.38,640]]
 const cfg={dodgeWindow:.08,focusTime:.4,focusRate:.35,charge:.65,perfect:.085,guard:.18,miss:.38,dash:.16,cd:.45,life:5400}
 let p,b,mode='menu',phase,t,age=0,freeze,shake,flash,stats,fx=[],shots=[],echo=[],training=flag('training'),chosen=0,queue=[],recent=[],lastHit='',labelTime=0,paused=false,returnMode
-let casts=[],focus=0
+let casts=[],focus=0,execution=null
 let bursts=[],ghosts=[]
 let ax=0,ay=0,held={},time=0,rate=flag('slow')?.45:1,debug=flag('debug'),boxes=flag('hitbox'),quiet=false
 function start(skip=false){
+ execution=null
  phase=Q.get('phase')==='2'||training&&chosen>=7?2:1
  focus=0
  p={evade:null,riposte:0,x:225,y:258,hp:100,e:0,a:-1.57,walk:0,stride:0,runRow:0,faceRight:false,cd:0,dash:0,inv:0,guard:9,reply:0,combo:0,chain:0,hurt:0,charge:0}
@@ -44,7 +45,7 @@ function act(k){
  if(mode==='intro'){mode='play';p.x=225;p.walk=0;age=0;return}
  if(mode==='win'||mode==='dead'){if(age>.5)start(true);return}
  if(k==='pause'){paused=!paused;return}
- if(paused||mode!=='play')return
+ if(paused||mode!=='play'||execution)return
  queue.push({k,ttl:.145})
 }
 function impact(n,color,x,y,d=.04){
@@ -144,9 +145,8 @@ function player(dt){
    p.evade={x:p.x,y:p.y,used:false};p.a=a;p.dash=cfg.dash;p.inv=.13;p.cd=cfg.cd;p.hit=null;p.charge=0;sound('dash')}
  else if(k==='parry'){p.guard=0;p.a=dir(p,b);p.hit=null;p.charge=0;sound('guard')}
  else if(k==='execute'&&b.state==='break'&&dist(p,b)<128){
- move(p,dir(p,b),max(0,dist(p,b)-39));p.inv=.85;stats.exec++;b.post=0;bossState('recover',1)
- p.charge=0;p.hit={age:0,wind:0,done:true,total:.45,heavy:true,index:3}
- say('EXECUÇÃO');impact(62,'#ffcb76',b.x,b.y-46,.12);sound('boom');damage(295,0)}
+   beginExecution();return
+ }
  else if(k==='special'&&p.e>=100){p.charge=0;p.e=0;p.inv=.55;burst('nova',p.x,p.y-24,p.a,185);impact(52,'#31faff',p.x,p.y-22,.08);sound('perfect');say('SUPER NOVA');damage(165,23)}
  else if(k==='heavy'){p.charge=.001;p.a=dir(p,b);p.riposte=p.reply=0;p.hit=null}
  else if(k==='attack'&&(!h||h.age>=h.total*.78)){
@@ -313,6 +313,43 @@ function ai(dt){
    }
  }
 }
+// The sequence owns both actors. Resolve phase changes and lethal damage
+// only after landing so neither transition can interrupt the throw.
+const finisher={jump:.13,mount:.49,hits:[.67,.99,1.42],damage:[65,85,145],grab:1.66,toss:1.97,land:2.39,end:2.71}
+function beginExecution(){
+ const left=b.x-(31-wing),right=609+wing-b.x
+ const side=left<164?1:right<164?-1:p.x<b.x?-1:1
+ execution={age:0,side,hits:0,hold:0,landed:false}
+ stats.exec++;focus=freeze=labelTime=0
+ p.hit=p.evade=null;p.charge=p.reply=p.riposte=p.dash=p.walk=p.chain=p.combo=0
+ p.guard=9;p.a=dir(p,b);b.post=b.blink=b.repel=0
+ bossState('execution',finisher.end)
+ shots=[];echo=[];ghosts=[];queue=[];bursts=[];casts=[];fx=[]
+ sound('guard')
+}
+function advanceExecution(dt){
+ const e=execution,f=finisher
+ if(e.hold>0){e.hold=max(0,e.hold-dt);return}
+ const prev=e.age
+ e.age+=dt
+ if(prev<f.jump&&e.age>=f.jump)sound('dash')
+ if(e.hits<3&&e.age>=f.hits[e.hits]){
+   const i=e.hits++
+   b.hp=max(training?1:0,b.hp-f.damage[i])
+   e.hold=[.042,.05,.095][i]
+   sound('cut');sound(i===2?'boom':'ting')
+ }
+ if(prev<f.grab&&e.age>=f.grab)sound('guard')
+ if(prev<f.toss&&e.age>=f.toss){sound('slash');sound('dash')}
+ if(!e.landed&&e.age>=f.land){e.landed=true;sound('boom')}
+ if(e.age<f.end)return
+ p.x=clamp(b.x+e.side*179,31-wing,609+wing)
+ p.y=clamp(b.y+12,95,313)
+ p.a=dir(p,b);p.inv=.24;p.cd=0;b.a=dir(b,p)
+ execution=null;queue=[]
+ bossState('wait',.56)
+ damage(0,0)
+}
 function tick(dt){
  if(paused)return
  if(mode!=='play')focus=0
@@ -333,8 +370,9 @@ function tick(dt){
  if(mode==='change'){if(age-dt<.88&&age>=.88){impact(74,'#ff572e',b.x,b.y-64,.1);sound('boom');music.currentTime=32}
  if(age>2.1){mode='play';age=0;p.guard=9;p.inv=.4}}
  if(mode!=='play')return
+ if(execution){advanceExecution(dt);return}
  t+=dt;player(dt);queue=queue.filter(i=>(i.ttl-=dt)>0)
- if(mode!=='play')return
+ if(mode!=='play'||execution)return
  if(b.state!=='travel'&&dist(p,b)<40&&!p.dash)move(p,dir(b,p),(40-dist(p,b))*.45)
  ai(dt)
  for(let s of shots){s.life-=dt
