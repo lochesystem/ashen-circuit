@@ -1,12 +1,16 @@
-# Ashen Circuit • 0.2.6
+# Ashen Circuit • 0.2.7
 
 Uma batalha em pixel art contra Vesper, o Carrasco Divino. Twin Tails Studios.
 
 ## Tela cheia e controle
 
-Em telas mais largas que 16:9, as galerias laterais prolongam a catedral e os comandos acompanham as bordas. A área jogável continua em 640 × 360, preservando as distâncias dos ataques.
+O piso acompanha a largura do aparelho em paisagem. Eira, Vesper e os ataques de área usam as mesmas bordas. O centro e as distâncias de combate permanecem na escala original.
 
 Toque ou clique em Iniciar Duelo para solicitar tela cheia. Se iniciar pelo controle, o navegador pode exigir um toque no ícone no alto da tela. G alterna a tela cheia. Start mostra o guia durante a pausa. LT, RT, cliques dos analógicos, direcional digital e analógico direito não têm ação no duelo.
+
+## Golpe carregado
+
+Segure Y, L ou FORTE. Aos 0,65 s a aura muda de turquesa para dourado e a katana brilha. Solte quando quiser para aplicar o golpe completo. Soltar antes do brilho dá um golpe de menor dano.
 
 ## Eclipse
 
@@ -22,7 +26,7 @@ Abra index.html em um navegador moderno. Para servir por HTTP, execute `python -
 | Ataque e contra-ataque | J | X |
 | Aparar | K | LB |
 | Dash | Espaço | A |
-| Golpe carregado | Segurar L | Y |
+| Golpe carregado | Segurar L e soltar | Segurar Y e soltar |
 | Super Nova | I | RB |
 | Execução | E | B |
 | Pausa | Esc | Start |

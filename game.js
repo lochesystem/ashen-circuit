@@ -27,14 +27,14 @@ function sound(k){
 // Touch activation is granted on pointerup. Gamepad polling may lack
 // browser activation, so the fullscreen control stays available in play.
 const root=document.getElementById('stage')
-// Keep combat in the original 640 x 360 coordinates. The presentation
+// Keep the original center and pixel density. The arena
 // surface grows equally on both sides and both canvases share its CSS size.
-let wing=0,edge=0
+let edge=0
 function fitStage(){
  const width=root.clientWidth,height=min(root.clientHeight,width*9/16)
  if(!width||!height)return
  root.style.setProperty('--height',height+'px')
- wing=max(0,round((width*360/height-640)/2))
+ fitCombat(max(0,round((width*360/height-640)/2)))
  edge=max(0,wing-18)
  if(cv.width!==640+2*wing){
    cv.width=640+2*wing
@@ -99,7 +99,7 @@ function command(k){
 const keys={KeyJ:'attack',KeyK:'parry',KeyL:'heavy',KeyE:'execute',KeyI:'special',Space:'dash',Enter:'attack',Escape:'pause',KeyM:'mute',KeyF:'fx',KeyV:'eclipse',KeyT:'train',KeyN:'next',KeyH:'help'}
 onkeydown=e=>{if(e.repeat)return;if(e.code==='KeyG'){e.preventDefault();fullscreen(true);return}pressed[e.code]=true;const k=keys[e.code];if(k){e.preventDefault();held[k]=true;command(k)}}
 onkeyup=e=>{pressed[e.code]=false;held[keys[e.code]]=false}
-onblur=()=>{held={};pressed={};ids={};joystick=null;if(mode==='play')paused=true}
+onblur=()=>{if(p)p.charge=0;held={};pressed={};ids={};joystick=null;if(mode==='play')paused=true}
 const xy=e=>{let r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width-wing,y:(e.clientY-r.top)*360/r.height}}
 cv.onpointerdown=e=>{
  cv.setPointerCapture(e.pointerId);const pos=xy(e)
@@ -126,7 +126,9 @@ cv.onpointerup=cv.onpointercancel=e=>{
    const {toggle}=fullTouch;fullTouch=null
    if(e.type==='pointerup'&&(toggle||mode!=='help'))fullscreen(toggle)
  }
- if(joystick?.id===e.pointerId)joystick=null;held[ids[e.pointerId]]=false;delete ids[e.pointerId]}
+ if(joystick?.id===e.pointerId)joystick=null;
+ if(e.type==='pointercancel'&&ids[e.pointerId]==='heavy'&&p)p.charge=0
+ held[ids[e.pointerId]]=false;delete ids[e.pointerId]}
 function inputs(){
  ax=(+!!pressed.KeyD)-!!pressed.KeyA;ay=(+!!pressed.KeyS)-!!pressed.KeyW
  let gp=Array.from(navigator.getGamepads?.()||[]).find(Boolean)
@@ -139,7 +141,7 @@ function inputs(){
  if(down&&!lastPad[i]){pad=true;held[k]=true;command(mode==='menu'&&i===3?'help':k)}
  if(!down&&lastPad[i])held[k]=false
  lastPad[i]=down})
- }else {if(lastPad[3])held.heavy=false;lastPad=[];pad=false}
+ }else {if(lastPad[3]){held.heavy=false;if(p)p.charge=0}lastPad=[];pad=false}
  if(joystick){ax=joystick.dx/28;ay=joystick.dy/28}
 }
 function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(round(x),round(y),round(w),round(h))}
@@ -177,11 +179,14 @@ function heroDraw(){
  else if(p.dash)i=13
  else if(p.guard<.30||p.reply||bursts.some(o=>o.type==='parry'&&o.age<.14))
    frame=p.guard<.30?12+min(3,floor(p.guard*16)):14
- else if(p.charge)i=8
- else if(h){
- let f=h.age/h.total
- if(up){run=true;i=12+min(3,floor(f*4))}
- else {let n=h.heavy?2:h.index%3;frame=4*n+(f<.18?0:f<.31?1:f<.48?2:3);if(n===2&&f<.48)y-=round(12*sin(f*PI/.48))}
+ else if(p.charge){
+   chargeAura(x,y,flip,false)
+   cel('power',p.charge<.14?0:p.charge<.36?1:2,x,y,flip)
+   chargeAura(x,y,flip,true)
+   return
+ }else if(h){
+   swordDraw(h,x,y,a,flip)
+   return
  }else if(p.walk){
  run=true;i=p.runRow+floor(p.stride/14)
  flip=p.faceRight
@@ -191,7 +196,7 @@ function heroDraw(){
  if(frame>=0)cel('fence',frame,x,y,flip)
  else if(run&&i<12)drawStride(i,x,y,flip)
  else sprite((run?'run':'hero')+i,x,y,flip,off,p.hurt>.16)
- if(h)blade(x,y-22,a,h.heavy?96:76,(h.age/h.total-.11)/.81,frost,!!(h.index%2))
+
  if(p.dash&&!quiet){
    for(let j=0;j<7;j++){
      let length=15+j*7,dy=sin(j*2)*14
@@ -199,7 +204,7 @@ function heroDraw(){
    }
  }
  if(frame>=12&&!quiet)bladeLight(x,y,frame,flip)
- if(p.charge)ring(x,y-24,32,gold,2,-PI/2,-PI/2+TAU*p.charge/.65)
+
 
 }
 function bar(x,y,w,h,per,c){
@@ -216,7 +221,7 @@ function controls(pausing){
  text(pausing?'PAUSA':'A ARTE DO DUELO',320,60,19,gold,'serif')
  text('GAMESIR   /   MODO XBOX',320,80,10,ice)
  const rows=[
- ['LS','WASD','Mover Eira'],['X','J','Golpe / revide'],['Y','L','Segure para carregar'],['A','ESPAÇO','Esquiva'],['LB','K','Aparar no contato'],
+ ['LS','WASD','Mover Eira'],['X','J','Golpe / revide'],['Y','L','Solte no brilho'],['A','ESPAÇO','Esquiva'],['LB','K','Aparar no contato'],
  ['RB','I','Nova com energia cheia'],['B','E','Executar após quebra'],['START','ESC','Pausar / voltar'],['SELECT','N','Próximo golpe no treino'],['LT RT','—','Sem ação no duelo']]
  rows.forEach(([key,kb,name],i)=>{
    const x=i<5?62:328,y=105+i%5*24
@@ -228,7 +233,7 @@ function controls(pausing){
  if(pausing){
    button(193,281,27,'fx',quiet?'FX OFF':'FX ON');button(320,281,33,'pause','VOLTAR',true);button(447,281,27,'back','MENU')
  }else{
-   text('Após um parry perfeito, pressione X para revidar.',320,257,10,white)
+   text('Segure Y e solte no brilho. Após o parry perfeito, revide com X.',320,257,10,white)
    text('Quebre a postura dourada e aperte B perto de Vesper.',320,273,10,white)
    text('◆   VOLTAR   /   B   ◆',320,309,12,gold)
  }
@@ -254,7 +259,7 @@ function hud(){
  button(edge+594,276,30,'attack',p.reply?'REVIDE':'GOLPE',!!p.reply)
  button(edge+523,288,28,'parry','PARRY',p.guard>=.38)
  button(edge+563,331,20,'dash','DASH',!p.cd)
- button(edge+602,216,21,'heavy','FORTE')
+ button(edge+602,216,21,'heavy',p.charge>=cfg.charge?'SOLTE':'FORTE')
  button(edge+544,226,21,'special','NOVA',p.e===100)
  if(b.state==='break')button(edge+465,247,24,'execute','EXEC.')
  }
@@ -267,49 +272,32 @@ function motes(){
  let x=(i*167+15*sin(time+i))%cv.width-wing,y=360-(i*97+time*(7+i%28))%360
  box(x,y,i%3?1:2,1,i%2?'#ff9b55bd':'#ffe5a57e')
  }}
-// Build the dark side galleries once per size, outside the walkable floor.
-let gallery
+// Keep the original medallion and move the outer walls all the way out.
+let floorArt
 function drawHall(){
  if(!wing){g.drawImage(art.arena,0,0);return}
- if(!gallery||gallery.width!==cv.width){
-   gallery=document.createElement('canvas')
-   gallery.width=cv.width;gallery.height=360
-   const c=gallery.getContext('2d'),a=art.arena
+ if(!floorArt||floorArt.width!==cv.width){
+   floorArt=document.createElement('canvas')
+   floorArt.width=cv.width;floorArt.height=360
+   const c=floorArt.getContext('2d'),a=art.arena
    c.imageSmoothingEnabled=false
    c.drawImage(a,wing,0)
-   for(const side of [-1,1]){
+   for(const right of [false,true]){
      c.save()
-     c.translate(wing+(side===1?640:0),0);c.scale(side,1)
-     c.beginPath();c.rect(0,0,wing,360);c.clip()
-     for(let x=0;x<wing;x+=136){
-       c.drawImage(a,29,0,136,360,x,0,136,360)
-       // Recessed stone bays with columns, hanging standards and braziers.
-       c.fillStyle='#04081c82';c.fillRect(x,0,136,360)
-       for(const u of [x,x+106]){
-         c.drawImage(a,119,0,27,53,u,0,30,153)
-         c.drawImage(a,117,43,30,25,u-2,150,34,30)
-         c.drawImage(a,49,22,35,49,u-2,129,35,49)
-       }
-       c.drawImage(a,86,0,36,64,x+30,0,76,118)
-       for(let j=0;j<50;j++){
-         const h=176-Math.floor(Math.abs(25-j)*.88)
-         c.fillStyle=['#e9954b','#5e1325','#9b1a27','#651125','#390e22'][j===1||j===48?0:1+Math.floor(1.99+1.88*Math.cos(j*.38))]
-         c.fillRect(x+43+j,0,1,h)
-         c.fillStyle='#da8d42';c.fillRect(x+43+j,h-3,1,2)
-       }
-       c.strokeStyle='#f2b25b'
-       c.beginPath();c.arc(x+68,86,13,0,TAU);c.stroke()
-       c.beginPath();c.moveTo(x+68,45);c.lineTo(x+74,86);c.lineTo(x+68,126);c.lineTo(x+62,86);c.closePath();c.fill()
-       c.drawImage(a,0,267,97,93,x,267,97,93)
-       c.drawImage(a,601,267,39,93,x+97,267,39,93)
+     if(right){c.translate(cv.width,0);c.scale(-1,1)}
+     // Repeat the torch bays and the unmarked floor between the wall and seal.
+     const span=wing+99,count=Math.round(span/99)
+     for(let j=0;j<count;j++){
+       const x=44+round(j*span/count),w=44+round((j+1)*span/count)-x
+       c.drawImage(a,44,0,99,315,x,0,w,315)
+       c.drawImage(a,44,214,99,45,x,315,w,45)
      }
-     const shade=c.createLinearGradient(0,0,wing,0)
-     shade.addColorStop(0,'#02051a4a');shade.addColorStop(1,'#02051aac')
-     c.fillStyle=shade;c.fillRect(0,0,wing,360)
+     c.drawImage(a,0,0,44,360,0,0,44,360)
+     c.drawImage(a,44,276,63,84,44,276,63,84)
      c.restore()
    }
  }
- g.drawImage(gallery,-wing,0)
+ g.drawImage(floorArt,-wing,0)
 }
 function drawTitle(){
  // Keep the sword and face intact. Extend only the dark sky behind the type.
@@ -337,7 +325,7 @@ function draw(){
  text('◆   INICIAR DUELO   ◆',160,234,12,sin(time*4)>0?gold:white)
  text('GAMESIR E TECLADO   /   Y • H',160,270,10,white);text('TREINAMENTO    /    T',160,295,10,ice)
  text('TREINAR ECLIPSE    /    V',160,319,10,gold)
- text('0.2.6     •     CATEDRAL DO ÚLTIMO SOL',160,341,8,'#b1b1c5')
+ text('0.2.7     •     CATEDRAL DO ÚLTIMO SOL',160,341,8,'#b1b1c5')
  return}
  g.save()
  let zoom=mode==='intro'?1+.13*max(0,1-age/2.6):p.inv>.69?1.06:1
@@ -346,7 +334,12 @@ function draw(){
  if(mode==="intro")g.translate(0,13)
  drawHall()
  if(phase===2&&(mode!=='change'||age>.86)){box(-wing,0,cv.width,360,'#47001238');ring(320,188,183,'#ff542650',2,0,TAU,126);glow(320,185,212,'#ff321229')}
- for(let x of [67,165,241,400,475,573])glow(x,44,42+5*sin(time*12+x),'#ff86234e')
+ for(let x of [165,241,400,475])glow(x,44,42+5*sin(time*12+x),'#ff86234e')
+ const bays=round((wing+99)/99),pitch=(wing+99)/bays
+ for(let j=0;j<bays;j++){
+   const x=44-wing+(j+23/99)*pitch
+   for(let pos of [x,640-x])glow(pos,44,42+5*sin(time*12+pos),'#ff86234e')
+ }
  wakeFX();details(true);travelFX()
  if(!quiet)for(let o of ghosts){g.globalAlpha=o.life*2;cel('stride',3,o.x,o.y,cos(o.a)>0)}g.globalAlpha=1
  
@@ -395,6 +388,6 @@ function loop(now){
  draw();present?.(quiet?0:1);requestAnimationFrame(loop)
 }
 box(-wing,0,cv.width,360,'#070913');text('A S H E N    C I R C U I T',320,177,16,gold)
-Promise.all(['title','arena','eclipse','parryFX','reflectFX','arcFX','flareFX','crashFX','cut','smite','stride','fence',...['hero','boss','fire','run'].flatMap(k=>Array.from({length:['boss','fire'].includes(k)?9:16},(_,i)=>k+i))].map(async id=>{
+Promise.all(['title','arena','duel','power','aura','slash','eclipse','parryFX','reflectFX','arcFX','flareFX','crashFX','cut','smite','stride','fence',...['hero','boss','fire','run'].flatMap(k=>Array.from({length:['boss','fire'].includes(k)?9:16},(_,i)=>k+i))].map(async id=>{
  let im=art[id]=new Image();im.src='art/'+id+'.png';await im.decode()
 })).then(()=>{palettes();ready=true;requestAnimationFrame(loop)})

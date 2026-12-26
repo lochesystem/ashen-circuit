@@ -92,6 +92,8 @@ function details(ground){
 }
 // Per-frame hip offsets in atlas pixels relative to the bottom centre.
 const anchors={
+ duel:[-5,-1,-1,-2,2,8,11,11,-5,9,6,-2,-2,-2,4,6],
+ power:[-8,-2,-1,6,9,9,12,13,10,2,-2,-5,-4,2,6,12],
  eclipse:[0,-1,-1,-2,-1,-1,0,0,4,-10,-12,-15,-14,-14,-14,-10],
  stride:[-13,-15,-12,-10,-13,-15,-12,-12,-15,-14,-16,-15],
  cut:[1,4,-4,-2,-6,-2,4,6,14,13,10,5],
@@ -99,7 +101,7 @@ const anchors={
  fence:[-6,-5,0,7,6,6,0,1,-1,-1,-1,6,-3,-1,2,1]
 }
 function cel(id,i,x,y,right,bright=false,air=0){
- let small=id==='fence',w=small?96:208,h=small?80:192
+ let sword=id==='duel'||id==='power',small=id==='fence'||sword,w=sword?112:small?96:208,h=sword?96:small?80:192
  g.save();g.translate(round(x),round(y-air));if(right)g.scale(-1,1)
  if(!quiet&&bright)g.filter='brightness(1.75)'
  let sx=(i%4)*w,sy=floor(i/4)*h,dx=-w/2-anchors[id][i]
@@ -205,4 +207,72 @@ function clashFX(o){
    g.save();g.translate(o.x,o.y);g.rotate(o.a-.45)
    g.scale(1,.27);flare(0,0,0,62*(1-f/.55)**2,white);g.restore()
  }
+}
+
+// Every sequence has a contact pose. The combat clock determines when it is
+// shown, including the exact frame held during hitstop.
+const swordCuts={
+ down:['duel',[1,2,3,12,13,14,6,5,4,7],6],
+ rise:['duel',[8,9,15,10,14,13,12,11,3,2],3],
+ thrust:['power',[11,12,13,14,15,7,8,9,10],4],
+ sweep:['power',[1,2,3,4,5,6,7,8,9,10,11],6],
+ release:['power',[2,1,0,4,5,6,7,8,9,10,11,12],6]
+}
+function swordPose(h){
+ const type=h.release?'release':h.counter?'thrust':['down','rise','thrust','sweep'][h.index]
+ const [sheet,frames,contact]=swordCuts[type]
+ const hit=h.wind||.12
+ const u=h.age<hit?contact*h.age/hit:contact+(frames.length-contact)*(h.age-hit)/(h.total-hit)
+ return {sheet,i:frames[min(frames.length-1,floor(u))],type,hit}
+}
+function chargeAura(x,y,flip,front){
+ const t=p.charge,level=min(t/cfg.charge,1),ready=level===1
+ const q=t-cfg.charge
+ const side=flip?-1:1
+ if(!front){
+   if(quiet)return
+   glow(x,y-24,32+level*26,ready?'#ffb92792':'#2df7f58a')
+   const size=49+level*33
+   stampFX('aura',(ready?4:0)+floor(t*15)%4,x,y-size*.43,size*1.14,size,0,.42+.29*level)
+   for(let j=0;j<10;j++){
+     const u=(t*1.9+j*.618)%1,angle=j*4+t*2
+     const dx=cos(angle)*(1-u)*44,dy=sin(angle)*9-8-20*u
+     box(x+dx,y+dy,1+j%2,2+j%3,ready?gold:ice)
+   }
+ }else{
+   // Katana tip at the trailing edge of the held pose.
+   const X=x+side*(t<.14?34:28),Y=y-(t<.14?13:23)
+   if(!quiet)stampFX('aura',8+floor(t*16)%4,X,Y,14+level*23,14+level*23,0,.8)
+   if(!ready)return
+   const f=max(0,1-q/.24),size=24+f*43+4*sin(q*10)
+   stampFX('aura',8+min(3,floor(q*19)),X,Y,size,size)
+   flare(X,Y,.1,8+f*14,white)
+   if(!quiet&&q<.23)stampFX('aura',8+q*17,x,y-33,86,86,0,.94)
+ }
+}
+function swordDraw(h,x,y,a,flip){
+ const {sheet,i,type,hit}=swordPose(h)
+ const dt=h.age-hit,thrust=type==='thrust',wide=h.charged||type==='sweep'
+ const u=(dt+.064)/(wide?.33:thrust?.19:.21)
+ // Face the locked target during recovery, even if it moves past Eira.
+ if(!quiet&&dt>-.052&&dt<.08){
+   const prior=swordPose({...h,age:max(0,h.age-.035)})
+   g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.22
+   cel(prior.sheet,prior.i,x-7*cos(a),y-5*sin(a),flip);g.restore()
+ }
+ cel(sheet,i,x,y,flip)
+ if(quiet||u<0||u>=1)return
+ const radius=h.charged?121:h.counter?117:wide?98:84
+ const progress=u<.3?u/.3:1+(u-.3)*3/.7
+ const tint=h.charged?['#933512','#fe901d','#ffe88b','#ffffdb']:frost
+ if(!thrust)blade(x,y-24,a,radius*.8,u,tint,type==='rise')
+ g.save();g.translate(round(x),round(y-24));g.rotate(a-PI)
+ if(type==='rise')g.scale(1,-1)
+ stampFX('slash', (h.charged?8:thrust?4:0)+min(3,floor(progress)), -radius*.54,0,radius*1.12,thrust?76:radius*1.32,0,.85)
+ if(dt>=0&&dt<.12){
+   const k=1-dt/.12
+   flare(-radius*.79,0,.14,18*k,white)
+   if(h.charged)stampFX('aura',8+dt*30,-radius*.75,0,92,92)
+ }
+ g.restore()
 }

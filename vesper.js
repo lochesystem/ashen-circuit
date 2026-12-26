@@ -53,7 +53,7 @@ function fracture(x,y,a,r,t,seed){
  }
 }
 function eclipseLanes(x){
- return [[0,x-185],[x-75,x+75],[x+185,640]].map(([l,r])=>[max(l,0),min(r,640)]).filter(([l,r])=>r>l)
+ return [[-wing,x-185],[x-75,x+75],[x+185,640+wing]].map(([l,r])=>[max(l,-wing),min(r,640+wing)]).filter(([l,r])=>r>l)
 }
 function travelFX(){
  if(quiet||mode!=='play')return
@@ -176,7 +176,7 @@ function strikesFX(){
      let cross=kind==='cross',ang=cross?(step?PI/4:-PI/4):a
      for(let j=cross?-8:1;j<=(cross?8:6);j++){
        let q=at(cross?target:o,ang,j*(cross?54:r/6))
-       if(q.x<-40||q.x>680||q.y<30||q.y>390)continue
+       if(q.x<-40-wing||q.x>680+wing||q.y<30||q.y>390)continue
        let h=cross?73:70+abs(j)*11
        stampFX(cross?'crashFX':'flareFX',t*23-abs(j)*.41,q.x,q.y-h*.34,cross?91:70,h,0,.93)
      }

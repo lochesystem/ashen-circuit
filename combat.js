@@ -2,9 +2,18 @@
 const Q=new URLSearchParams(location.search),flag=k=>Q.get(k)==='1'
 const {hypot,cos,sin,atan2,PI,abs,min,max,round,floor,random}=Math,TAU=2*PI,clamp=(x,a,b)=>min(b,max(a,x)),dist=(a,b)=>hypot(a.x-b.x,a.y-b.y),dir=(a,b)=>atan2(b.y-a.y,b.x-a.x)
 const at=(o,a,d)=>({x:o.x+cos(a)*d,y:o.y+sin(a)*d})
+// Coordinates stay centered at (320,180). The floor expands with the viewport.
+let wing=0
+function fitCombat(extra){
+ wing=extra
+ if(!p||!b)return
+ move(p,0,0);move(b,0,0)
+ for(const point of [b.origin,b.from,b.to])if(point)point.x=clamp(point.x,49-wing,591+wing)
+ if(b.target)b.target.x=clamp(b.target.x,31-wing,609+wing)
+}
 function move(o,a,d){
  Object.assign(o,at(o,a,d))
- o.x=clamp(o.x,o===b?49:31,o===b?591:609)
+ o.x=clamp(o.x,(o===b?49:31)-wing,(o===b?591:609)+wing)
  o.y=clamp(o.y,o===b?111:95,o===b?306:313)
 }
 const moves=[
@@ -13,7 +22,7 @@ const moves=[
  ['Falso veredito','arc',1.24,155],['Liturgia carmesim','arc',.68,151,.4,.43,.72,.4],
  ['Queda celestial','fall',1.06,89],['Cruz da condenação','cross',.84,640,.58],
  ['Procissão','rush',.86,252,.73,.7],['Ruptura','wave',.8,350],['Eclipse','eclipse',1.38,640]]
-const cfg={perfect:.085,guard:.18,miss:.38,dash:.16,cd:.45,life:5400}
+const cfg={charge:.65,perfect:.085,guard:.18,miss:.38,dash:.16,cd:.45,life:5400}
 let p,b,mode='menu',phase,t,age=0,freeze,shake,flash,stats,fx=[],shots=[],echo=[],training=flag('training'),chosen=0,queue=[],recent=[],lastHit='',labelTime=0,paused=false,returnMode
 let casts=[]
 let bursts=[],ghosts=[]
@@ -107,10 +116,10 @@ function player(dt){
  else if(k==='parry'){p.guard=0;p.a=dir(p,b);p.hit=null;p.charge=0;sound('guard')}
  else if(k==='execute'&&b.state==='break'&&dist(p,b)<128){
  move(p,dir(p,b),max(0,dist(p,b)-39));p.inv=.85;stats.exec++;b.post=0;bossState('recover',1)
- p.hit={age:0,wind:0,done:true,total:.45,heavy:true,index:3}
+ p.charge=0;p.hit={age:0,wind:0,done:true,total:.45,heavy:true,index:3}
  say('EXECUÇÃO');impact(62,'#ffcb76',b.x,b.y-46,.12);sound('boom');damage(295,0)}
- else if(k==='special'&&p.e>=100){p.e=0;p.inv=.55;burst('nova',p.x,p.y-24,p.a,185);impact(52,'#31faff',p.x,p.y-22,.08);sound('perfect');say('SUPER NOVA');damage(165,23)}
- else if(k==='heavy'){p.charge=.001;p.hit=null}
+ else if(k==='special'&&p.e>=100){p.charge=0;p.e=0;p.inv=.55;burst('nova',p.x,p.y-24,p.a,185);impact(52,'#31faff',p.x,p.y-22,.08);sound('perfect');say('SUPER NOVA');damage(165,23)}
+ else if(k==='heavy'){p.charge=.001;p.a=dir(p,b);p.reply=0;p.hit=null}
  else if(k==='attack'&&(!h||h.age>=h.total*.78)){
  const i=p.combo,c=p.reply>0
  p.a=dir(p,b);p.reply=p.charge=0
@@ -120,13 +129,13 @@ function player(dt){
  item.ttl=0;break
  }
  if(p.charge){
- p.charge+=dt
- if(!held.heavy||p.charge>=.65){let full=p.charge>=.65;p.charge=0;p.a=dir(p,b)
- p.hit={age:0,wind:.14,total:.48,speed:340,reach:126,dmg:full?86:30,post:full?29:9,heavy:true,index:3}}}
+ if(held.heavy)p.charge+=dt
+ if(!held.heavy){let full=p.charge>=cfg.charge;p.charge=0;p.a=dir(p,b)
+ p.hit={age:0,release:true,charged:full,wind:.14,total:.48,speed:340,reach:126,dmg:full?86:30,post:full?29:9,heavy:true,index:3}}}
  if(!p.hit&&!p.dash&&p.guard>=cfg.guard){
  if(mag){
    const x=p.x,y=p.y
-   p.a=a
+   if(!p.charge)p.a=a
    move(p,a,dt*mag*(p.charge?90:197))
    const distance=hypot(p.x-x,p.y-y)
    p.walk=distance>.0001?1:0
@@ -144,10 +153,10 @@ function wind(id,step=0){
  Object.assign(b,{id,kind,name,r,step,a:dir(b,p),target:{x:p.x,y:p.y},origin:{x:b.x,y:b.y},red:['fall','seal','wave','eclipse'].includes(kind)})
  bossState('wind',(step?more[step-1]:d)*(phase===2?.93:1))
  b.stepLength=0;b.repel=0
- b.anchor={x:b.x,y:b.y}
+
  if(kind==='rush'){
    const dx=cos(b.a),dy=sin(b.a)
-   b.r=min(r,abs(((dx>0?591:49)-b.x)/(dx||1e-6)),abs(((dy>0?306:111)-b.y)/(dy||1e-6)))+23
+   b.r=min(r,abs(((dx>0?591+wing:49-wing)-b.x)/(dx||1e-6)),abs(((dy>0?306:111)-b.y)/(dy||1e-6)))+23
  }
 }
 function next(){
@@ -172,13 +181,13 @@ function footwork(dt){
  let v=turn*(far?.26:.96)
  let vx=u*cos(a)-v*sin(a),vy=u*sin(a)+v*cos(a)
  // Turn along the wall smoothly instead of reversing on consecutive ticks.
- vx+=clamp((110-b.x)/48,0,1)*1.6-clamp((b.x-530)/48,0,1)*1.6
+ vx+=clamp((110-wing-b.x)/48,0,1)*1.6-clamp((b.x-530-wing)/48,0,1)*1.6
  vy+=clamp((172-b.y)/48,0,1)*1.6-clamp((b.y-241)/48,0,1)*1.6
  if(abs(vx)<.35&&abs(vy)<.47)vx=b.x>320?-1:1
  let step=atan2(vy,vx)
  b.a=a
  let speed=phase===2?245:178
- if(b.rem<.1)speed*=.65
+ speed*=clamp((b.rem-.13)/.13,0,1)
  travel(step,speed*dt)
 }
 function travel(a,d){
@@ -236,22 +245,15 @@ function ai(dt){
      b.turn++;recent=[id,...recent.slice(0,1)];wind(id)
    }
  }else if(b.state==='wind'){
-   if(b.kind==='arc'||b.kind==='line'||b.kind==='shot'||b.kind==='rush'){
-     const progress=1-b.rem/b.len
-     const back=b.kind==='rush'?49:b.kind==='shot'?27:b.step?9:19
-     const d=-back*sin(PI*clamp(progress/.99,0,1))**2
-     const position=at(b.anchor,b.a,d)
-     b.x=clamp(position.x,49,591);b.y=clamp(position.y,111,306)
-   }
+   // Hold the planted position until the actual strike or takeoff.
    if(b.kind==='fall'&&b.rem<=.54){
      b.from={x:b.x,y:b.y};b.to={...b.target}
      burst('dust',b.x,b.y,b.a+PI,35);sound('dash');bossState('travel',.54);return
    }
    if(b.rem<=0){
-     Object.assign(b,b.origin)
      if(b.kind==='rush'){
        b.from={x:b.x,y:b.y};b.to=at(b,b.a,b.r)
-       b.to.x=clamp(b.to.x,49,591);b.to.y=clamp(b.to.y,111,306)
+       b.to.x=clamp(b.to.x,49-wing,591+wing);b.to.y=clamp(b.to.y,111,306)
        b.touched=false;b.ghost=-1;bossState('travel',max(.1,dist(b.from,b.to)/1030));sound('slash');return
      }
      cast();bossState('swing',.185);sound(b.red?'boom':'slash')
