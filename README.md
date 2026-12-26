@@ -1,6 +1,10 @@
-# Ashen Circuit • 0.1.0
+# Ashen Circuit • 0.2.4
 
 Uma batalha em pixel art contra Vesper, o Carrasco Divino. Twin Tails Studios.
+
+## Eclipse
+
+No menu, toque em Treinar Eclipse ou pressione V. A transformação usa 16 poses. A espada toca o piso no mesmo passo da simulação que aplica o dano. Os pilares sobem atrás dos personagens e as brasas se apagam depois do impacto.
 
 ## Jogar
 
@@ -21,17 +25,21 @@ Abra index.html em um navegador moderno. Para servir por HTTP, execute `python -
 
 Na tela inicial, H abre a ajuda e T inicia o treino. No celular, jogue em paisagem, mova com o lado esquerdo e use os botões à direita. Toque em II para reduzir efeitos ou voltar ao menu.
 
-A barra sob o nome do ataque avança até o impacto ou lançamento. Apare o contato nos primeiros 85 ms da defesa para ganhar energia e uma janela de 400 ms de contra-ataque com J. Até 180 ms, a defesa comum ainda bloqueia o golpe. O × indica um ataque que exige esquiva. Quebre a postura dourada, aproxime-se e execute em até 3 s. A segunda fase começa em 55% da vida. No Eclipse, saia das faixas vermelhas.
+Observe a postura, a espada e o ritmo de Vesper. Apare o contato nos primeiros 85 ms da defesa para ganhar energia e uma janela de 400 ms de contra-ataque com J. Até 180 ms, a defesa comum ainda bloqueia o golpe. Quebre a postura dourada, aproxime-se e execute em até 3 s. A segunda fase começa em 55% da vida.
 
 ## Desenvolvimento
 
 - combat.js contém regras, movimento, colisões e relógio fixo a 120 Hz. Os valores principais de defesa e vida ficam em cfg.
 - game.js controla entradas, interface, áudio, animações e desenho em 640 × 360. A taxa de apresentação segue o navegador.
+- vesper.js desenha os ataques de Vesper com três sequências de 12 quadros e efeitos de luz e chão. Use F para reduzir os efeitos. Rode `node tests/fx.cjs` para validar os eventos de ataque e as faixas do Eclipse.
+- Os atlas parryFX e reflectFX têm 12 quadros cada. A defesa usa um brilho no fio da arma e a reflexão cresce a partir do contato.
+- motion.js seleciona as poses pelo deslocamento e pelo tempo de cada golpe. Os atlas stride, cut e smite contêm 12 quadros cada. O atlas fence contém 16 quadros de Eira.
+- Rode `node tests/motion.cjs` para verificar o contato durante o avanço e o salto. Para comparar versões, rode `node tests/movement.cjs` informando opcionalmente o caminho do combat.js anterior.
 - display.js aplica uma passada opcional em WebGL 2 para luz e vinheta. Arquivos locais e dispositivos incompatíveis usam Canvas 2D.
 - art contém as poses, arena, ilustração e trilha original. Os efeitos de combate são sintetizados pelo Web Audio.
 - Rode `node tests/duel.cjs` para verificar a lógica sem abrir o navegador.
 
-Combine parâmetros como `?skip=1&phase=2&god=1`. Outros parâmetros incluem training=1, debug=1, hitbox=1, slow=1 e canvas=1. O treino repete um padrão por vez e impede morte. O modo hitbox exibe o alcance do jogador e raios de referência. As áreas de ameaça do chefe aparecem também em jogo normal.
+Combine parâmetros como `?skip=1&phase=2&god=1`. Outros parâmetros incluem training=1, debug=1, hitbox=1, slow=1 e canvas=1. O treino repete um padrão por vez e impede morte. O modo hitbox exibe o alcance do jogador e raios de referência. O duelo e o treino usam a mesma preparação corporal, sem trajetórias ou contagem regressiva.
 
 ## Limites deste protótipo
 
