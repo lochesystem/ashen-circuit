@@ -22,17 +22,18 @@ const moves=[
  ['Falso veredito','arc',1.24,155],['Liturgia carmesim','arc',.68,151,.4,.43,.72,.4],
  ['Queda celestial','fall',1.06,89],['Cruz da condenação','cross',.84,640,.58],
  ['Procissão','rush',.86,252,.73,.7],['Ruptura','wave',.8,350],['Eclipse','eclipse',1.38,640]]
-const cfg={charge:.65,perfect:.085,guard:.18,miss:.38,dash:.16,cd:.45,life:5400}
+const cfg={dodgeWindow:.08,focusTime:.4,focusRate:.35,charge:.65,perfect:.085,guard:.18,miss:.38,dash:.16,cd:.45,life:5400}
 let p,b,mode='menu',phase,t,age=0,freeze,shake,flash,stats,fx=[],shots=[],echo=[],training=flag('training'),chosen=0,queue=[],recent=[],lastHit='',labelTime=0,paused=false,returnMode
-let casts=[]
+let casts=[],focus=0
 let bursts=[],ghosts=[]
 let ax=0,ay=0,held={},time=0,rate=flag('slow')?.45:1,debug=flag('debug'),boxes=flag('hitbox'),quiet=false
 function start(skip=false){
  phase=Q.get('phase')==='2'||training&&chosen>=7?2:1
- p={x:225,y:258,hp:100,e:0,a:-1.57,walk:0,stride:0,runRow:0,faceRight:false,cd:0,dash:0,inv:0,guard:9,reply:0,combo:0,chain:0,hurt:0,charge:0}
+ focus=0
+ p={evade:null,riposte:0,x:225,y:258,hp:100,e:0,a:-1.57,walk:0,stride:0,runRow:0,faceRight:false,cd:0,dash:0,inv:0,guard:9,reply:0,combo:0,chain:0,hurt:0,charge:0}
  casts=[];bursts=[];ghosts=[]
  b={stride:0,dust:0,turn:0,side:-1,course:2,x:410,y:184,hp:phase===2?2970:cfg.life,post:0,state:'wait',rem:.79,len:.79,a:2,blink:0,id:-1,step:0,calm:0}
- stats={parry:0,perfect:0,exec:0,hits:0,combo:0,damage:0}
+ stats={dodges:0,parry:0,perfect:0,exec:0,hits:0,combo:0,damage:0}
  queue=[];shots=[];fx=[];echo=[];recent=[];paused=false
  t=age=freeze=shake=flash=labelTime=0
  mode=skip||flag('skip')||training?'play':'intro'
@@ -64,7 +65,24 @@ function damage(amount,post){
  if(b.post>=100&&b.state!=='break'){bossState('break',3);b.post=100;shots=[];say('POSTURA QUEBRADA');sound('boom');impact(32,'#ffb648',b.x,b.y-42,.1)}
 }
 function defend(elapsed){return elapsed<cfg.perfect?2:elapsed<cfg.guard?1:0}
+// A dash can carry Eira clear of a narrow strike before its damage tick.
+// Test both her current position and the point she actually escaped from.
+function dodgeOpen(){
+ return p.evade&&!p.evade.used&&p.inv>0&&cfg.dash-p.dash<cfg.dodgeWindow
+}
+function threatened(test){
+ return test(p)||(dodgeOpen()&&test(p.evade))
+}
+function perfectDodge(){
+ p.evade.used=true
+ p.cd=0;p.reply=0;p.riposte=.4;p.e=min(100,p.e+15);stats.dodges++
+ focus=cfg.focusTime;freeze=0
+ echo.push({...p.evade,a:p.a,life:.29,perfect:true})
+ for(const e of echo)e.perfect=true
+ say('ESQUIVA PERFEITA');sound('evade')
+}
 function receive(red=false,shot=null){
+ if(mode==='play'&&dodgeOpen()){perfectDodge();return}
  if(p.inv>0||mode!=='play')return
  const grade=red?0:defend(p.guard)
  if(grade){
@@ -83,16 +101,26 @@ function receive(red=false,shot=null){
  }
  let d=red?22:phase===2?15:12
  if(!training&&!flag('god')){p.hp=max(0,p.hp-d);stats.damage+=d}
- p.hurt=.23;p.inv=.65;p.chain=p.charge=0;p.hit=null;p.reply=0
+ p.riposte=0;p.hurt=.23;p.inv=.65;p.chain=p.charge=0;p.hit=null;p.reply=0
  impact(20,'#fa453d',p.x,p.y-25,.055);sound('hurt');move(p,dir(b,p),16)
  if(!p.hp){mode='dead';age=0}
 }
 function player(dt){
  let mag=min(1,hypot(ax,ay)),a=mag?atan2(ay,ax):dir(p,b)
- for(let k of ['inv','hurt','reply','chain','cd','dash'])p[k]=max(0,p[k]-dt)
+ for(let k of ['inv','hurt','reply','riposte','chain','cd','dash'])p[k]=max(0,p[k]-dt)
  p.guard+=dt
  if(!p.chain)p.combo=0
- if(p.dash>0){move(p,p.a,590*dt);if(echo.length===0||echo.at(-1).life<.14)echo.push({...p,life:.17});return}
+ if(p.dash>0){
+   const cancel=p.evade?.used&&queue.some(item=>item.k==='dash'||item.k==='attack')
+   if(!cancel){
+     move(p,p.a,590*dt)
+     const perfect=!!p.evade?.used
+     if(!echo.length||dist(echo.at(-1),p)>12)
+       echo.push({x:p.x,y:p.y,a:p.a,life:perfect?.26:.17,perfect})
+     return
+   }
+   p.dash=0
+ }
  if(p.hurt>0)return
  let h=p.hit
  if(h){
@@ -112,17 +140,18 @@ function player(dt){
  for(const item of queue){
  const k=item.k
  if(!can||p.guard<cfg.miss)continue
- if(k==='dash'&&!p.cd){p.a=a;p.dash=cfg.dash;p.inv=.13;p.cd=cfg.cd;p.hit=null;p.charge=0;sound('dash')}
+ if(k==='dash'&&!p.cd){
+   p.evade={x:p.x,y:p.y,used:false};p.a=a;p.dash=cfg.dash;p.inv=.13;p.cd=cfg.cd;p.hit=null;p.charge=0;sound('dash')}
  else if(k==='parry'){p.guard=0;p.a=dir(p,b);p.hit=null;p.charge=0;sound('guard')}
  else if(k==='execute'&&b.state==='break'&&dist(p,b)<128){
  move(p,dir(p,b),max(0,dist(p,b)-39));p.inv=.85;stats.exec++;b.post=0;bossState('recover',1)
  p.charge=0;p.hit={age:0,wind:0,done:true,total:.45,heavy:true,index:3}
  say('EXECUÇÃO');impact(62,'#ffcb76',b.x,b.y-46,.12);sound('boom');damage(295,0)}
  else if(k==='special'&&p.e>=100){p.charge=0;p.e=0;p.inv=.55;burst('nova',p.x,p.y-24,p.a,185);impact(52,'#31faff',p.x,p.y-22,.08);sound('perfect');say('SUPER NOVA');damage(165,23)}
- else if(k==='heavy'){p.charge=.001;p.a=dir(p,b);p.reply=0;p.hit=null}
+ else if(k==='heavy'){p.charge=.001;p.a=dir(p,b);p.riposte=p.reply=0;p.hit=null}
  else if(k==='attack'&&(!h||h.age>=h.total*.78)){
- const i=p.combo,c=p.reply>0
- p.a=dir(p,b);p.reply=p.charge=0
+ const i=p.combo,c=p.reply>0||p.riposte>0
+ p.a=dir(p,b);p.riposte=p.reply=p.charge=0
  p.hit={age:0,wind:c?.065:.085+i*.018,total:c?.31:[.24,.25,.30,.41][i],speed:c?990:235,reach:c?152:99,dmg:c?98:[12,14,18,28][i],post:c?22:4+i,heavy:c||i===3,counter:c,index:i}
  p.combo=(i+1)%4;p.chain=.61;if(i===3)stats.combo++
  }else continue
@@ -213,18 +242,18 @@ function lunge(dt){
  b.y=b.from.y+(b.to.y-b.from.y)*q
  if(b.kind==='rush'){
    if(b.ghost-f<-.095){b.ghost=f;ghosts.push({...prev,a:b.a,life:.16})}
-   if(!b.touched&&dist(b,p)<41&&inside(p)){
+   if(!b.touched&&threatened(o=>dist(b,o)<41&&inside(o))){
      b.touched=true
      receive()
      if(b.state!=='travel'||mode!=='play')return
-     if(p.reply>0){cast();bossState('recover',.53);b.repel=.17;return}
+     if(p.reply>0&&!p.dash){cast();bossState('recover',.53);b.repel=.17;return}
    }
  }
  if(b.rem<=0){
    cast();bossState('swing',.17)
    if(b.kind==='fall'){
      burst('slam',b.x,b.y,0,b.r);impact(32,'#ff8834',b.x,b.y,.04);sound('boom')
-     if(inside(p))receive(true)
+     if(threatened(inside))receive(true)
    }else burst('dust',b.x,b.y,b.a+PI,30)
  }
 }
@@ -259,7 +288,7 @@ function ai(dt){
      cast();bossState('swing',.185);sound(b.red?'boom':'slash')
      if(b.kind==='shot'||b.kind==='wave')shots.push({x:b.x,y:b.y,a:b.a,wave:b.kind==='wave',speed:272,life:2.5,r:0})
      else{
-       const hit=inside(p)
+       const hit=threatened(inside)
        if(b.kind==='arc'||b.kind==='line'){
          b.stepStart={x:b.x,y:b.y}
          b.stepLength=clamp(dist(b,p)-48,8,b.kind==='line'?54:40)
@@ -286,6 +315,12 @@ function ai(dt){
 }
 function tick(dt){
  if(paused)return
+ if(mode!=='play')focus=0
+ if(focus>0){
+   const slow=min(dt,focus)
+   focus=max(0,focus-slow)
+   dt-=slow*(1-cfg.focusRate)
+ }
  time+=dt
  if(freeze>0){freeze-=dt;return}
  casts=casts.filter(o=>(o.age+=dt)<.91)
@@ -303,10 +338,10 @@ function tick(dt){
  if(b.state!=='travel'&&dist(p,b)<40&&!p.dash)move(p,dir(b,p),(40-dist(p,b))*.45)
  ai(dt)
  for(let s of shots){s.life-=dt
- if(s.wave){s.r+=dt*209;if(abs(dist(s,p)-s.r)<7){receive(true);s.life=0}}
+ if(s.wave){s.r+=dt*209;if(threatened(o=>abs(dist(s,o)-s.r)<7)){receive(true);s.life=0}}
  else{Object.assign(s,at(s,s.a,s.speed*dt))
  if(s.back&&dist(s,b)<36){s.life=0;burst('return',s.x,s.y-21,s.a,45);damage(85,22);impact(22,'#74ffff',b.x,b.y-32)}
- else if(!s.back&&dist(s,p)<17){receive(false,s);if(!s.back)s.life=0}}
+ else if(!s.back&&threatened(o=>dist(s,o)<17)){receive(false,s);if(!s.back)s.life=0}}
  }
  shots=shots.filter(s=>s.life>0)
 }

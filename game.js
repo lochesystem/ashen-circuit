@@ -11,6 +11,22 @@ function unlock(){
 }
 function sound(k){
  if(!ac||mute)return
+ if(k==='evade'){
+   // A filtered air sweep with a short, high glass overtone.
+   const now=ac.currentTime,d=.36,n=ac.createBuffer(1,round(ac.sampleRate*d),ac.sampleRate)
+   const data=n.getChannelData(0)
+   for(let i=0;i<data.length;i++)data[i]=2*random()-1
+   const src=ac.createBufferSource(),filter=ac.createBiquadFilter(),v=ac.createGain()
+   src.buffer=n;filter.type='bandpass';filter.Q.value=2.2
+   filter.frequency.setValueAtTime(5200,now);filter.frequency.exponentialRampToValueAtTime(320,now+d)
+   v.gain.setValueAtTime(.001,now);v.gain.linearRampToValueAtTime(.54,now+.024);v.gain.exponentialRampToValueAtTime(.001,now+d)
+   src.connect(filter).connect(v).connect(ac.destination);src.start()
+   const o=ac.createOscillator(),chime=ac.createGain()
+   o.frequency.setValueAtTime(1820,now);o.frequency.exponentialRampToValueAtTime(1280,now+.09)
+   chime.gain.setValueAtTime(.075,now);chime.gain.exponentialRampToValueAtTime(.0001,now+.32)
+   o.connect(chime).connect(ac.destination);o.start();o.stop(now+.32)
+   return
+ }
  let metallic=['perfect','guard','ting'].includes(k)
  let f=({perfect:995,guard:550,ting:760,slash:148,cut:246,hurt:95,boom:69,dash:270})[k]
  const now=ac.currentTime,d=k==='perfect'?.64:k==='boom'?.71:.18
@@ -233,8 +249,9 @@ function controls(pausing){
  if(pausing){
    button(193,281,27,'fx',quiet?'FX OFF':'FX ON');button(320,281,33,'pause','VOLTAR',true);button(447,281,27,'back','MENU')
  }else{
-   text('Segure Y e solte no brilho. Após o parry perfeito, revide com X.',320,257,10,white)
-   text('Quebre a postura dourada e aperte B perto de Vesper.',320,273,10,white)
+   text('Segure Y e solte no brilho. Após aparar ou esquivar com precisão, revide com X.',320,249,10,white)
+   text('A nos últimos 80 ms recupera a esquiva e dá até 15 de energia.',320,264,10,ice)
+   text('Quebre a postura dourada e aperte B perto de Vesper.',320,279,10,white)
    text('◆   VOLTAR   /   B   ◆',320,309,12,gold)
  }
 }
@@ -256,7 +273,7 @@ function hud(){
  if(mobile&&!pad&&!paused){
  let j=joystick||{x:76-edge,y:270,dx:0,dy:0},v=max(1,hypot(j.dx,j.dy)/28)
  ring(j.x,j.y,36,'#c8efff70',2);ring(j.x+j.dx/v,j.y+j.dy/v,13,'#d4faffae',5)
- button(edge+594,276,30,'attack',p.reply?'REVIDE':'GOLPE',!!p.reply)
+ button(edge+594,276,30,'attack',p.reply||p.riposte?'REVIDE':'GOLPE',!!(p.reply||p.riposte))
  button(edge+523,288,28,'parry','PARRY',p.guard>=.38)
  button(edge+563,331,20,'dash','DASH',!p.cd)
  button(edge+602,216,21,'heavy',p.charge>=cfg.charge?'SOLTE':'FORTE')
@@ -311,6 +328,28 @@ function drawTitle(){
    g.fillStyle=shade;g.fillRect(x,0,130,360)
  }
 }
+let dashMask
+function drawEchoes(){
+ if(!echo.length)return
+ if(!dashMask){
+   const im=art.hero13
+   dashMask=document.createElement('canvas')
+   dashMask.width=im.width;dashMask.height=im.height
+   const c=dashMask.getContext('2d')
+   c.drawImage(im,0,0);c.globalCompositeOperation='source-atop'
+   c.fillStyle='#10eedbd6';c.fillRect(0,0,im.width,im.height)
+   art.evade=dashMask
+ }
+ g.save()
+ for(const e of echo){
+   g.globalAlpha=min(.78,e.life*2.8)
+   if(e.perfect){
+     glow(e.x,e.y-24,36,'#08ffe577')
+     sprite('evade',e.x,e.y,cos(e.a)>0,.4)
+   }else sprite('hero13',e.x,e.y,cos(e.a)>0,.4)
+ }
+ g.restore()
+}
 function draw(){
  buttons=[]
  if(mode==='menu'||mode==='help'){
@@ -325,7 +364,7 @@ function draw(){
  text('◆   INICIAR DUELO   ◆',160,234,12,sin(time*4)>0?gold:white)
  text('GAMESIR E TECLADO   /   Y • H',160,270,10,white);text('TREINAMENTO    /    T',160,295,10,ice)
  text('TREINAR ECLIPSE    /    V',160,319,10,gold)
- text('0.2.8     •     CATEDRAL DO ÚLTIMO SOL',160,341,8,'#b1b1c5')
+ text('0.2.9     •     CATEDRAL DO ÚLTIMO SOL',160,341,8,'#b1b1c5')
  return}
  g.save()
  let zoom=mode==='intro'?1+.13*max(0,1-age/2.6):p.inv>.69?1.06:1
@@ -344,7 +383,7 @@ function draw(){
  if(!quiet)for(let o of ghosts){g.globalAlpha=o.life*2;cel('stride',3,o.x,o.y,cos(o.a)>0)}g.globalAlpha=1
  
  shadow(b,b.state==='travel'&&b.kind==='fall'?42:54);shadow(p,19)
- if(!quiet)for(let e of echo){g.globalAlpha=e.life*2.8;sprite('hero13',e.x,e.y,cos(e.a)>0,.4)}g.globalAlpha=1
+ if(!quiet)drawEchoes()
  bossDraw()
  const parried=bursts.find(o=>o.type==='parry'&&o.age<.25)
  g.save()
@@ -359,7 +398,7 @@ function draw(){
  else if(!s.back){glow(s.x,s.y-20,32,red+'be');ring(s.x,s.y-20,13,red,6,s.a-1.55,s.a+1.55);ring(s.x,s.y-20,12,white,2,s.a-1.5,s.a+1.5)}
  }
  details(false)
- if(labelTime>0)text(lastHit,p.x,max(56,p.y-72),11,gold)
+ if(labelTime>0)text(lastHit,clamp(p.x,61-wing,579+wing),max(56,p.y-72),11,lastHit==='ESQUIVA PERFEITA'?ice:gold)
  motes()
  if(!quiet){for(let f of fx)line(f.x,f.y,f.x-f.vx*.029,f.y-f.vy*.029,f.color,1.7)
  g.globalAlpha=flash*.4;box(-wing,0,cv.width,360,white);g.globalAlpha=1}
@@ -377,6 +416,7 @@ function draw(){
  text(mode==='win'?'VEREDITO ANULADO':'EIRA CAIU',320,115,30,gold,'serif')
  text(t.toFixed(1)+' s   •   '+stats.damage+' de dano recebido   •   '+stats.combo+' combos',320,164,11)
  text(stats.parry+' defesas   •   '+stats.perfect+' perfeitas   •   '+stats.exec+' execuções',320,186,11,ice)
+ text(stats.dodges+' esquivas perfeitas',320,205,10,ice)
  text('◆  TENTAR NOVAMENTE  ◆',320,242,13,gold)
  button(320,300,25,'back','MENU')
  }}

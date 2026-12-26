@@ -1,4 +1,4 @@
-# Ashen Circuit • 0.2.8
+# Ashen Circuit • 0.2.9
 
 Uma batalha em pixel art contra Vesper, o Carrasco Divino. Twin Tails Studios.
 
@@ -7,6 +7,10 @@ Uma batalha em pixel art contra Vesper, o Carrasco Divino. Twin Tails Studios.
 O piso acompanha a largura do aparelho em paisagem. Eira, Vesper e os ataques de área usam as mesmas bordas. O centro e as distâncias de combate permanecem na escala original.
 
 Toque ou clique em Iniciar Duelo para solicitar tela cheia. Se iniciar pelo controle, o navegador pode exigir um toque no ícone no alto da tela. G alterna a tela cheia. Start mostra o guia durante a pausa. LT, RT, cliques dos analógicos, direcional digital e analógico direito não têm ação no duelo.
+
+## Esquiva perfeita
+
+Use A, Espaço ou DASH nos últimos 80 ms antes do contato. Funciona inclusive contra ataques vermelhos. A esquiva perfeita recarrega o dash, concede até 15 de energia e reduz a velocidade da luta a 35% por 0,4 segundo. Use X, J ou REVIDE para contra-atacar de perto ou esquive de novo para se reposicionar. O dash comum mantém 130 ms de invulnerabilidade. Apenas o parry reflete projéteis.
 
 ## Golpe carregado
 
