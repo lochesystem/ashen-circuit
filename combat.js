@@ -20,7 +20,7 @@ let bursts=[],ghosts=[]
 let ax=0,ay=0,held={},time=0,rate=flag('slow')?.45:1,debug=flag('debug'),boxes=flag('hitbox'),quiet=false
 function start(skip=false){
  phase=Q.get('phase')==='2'||training&&chosen>=7?2:1
- p={x:225,y:258,hp:100,e:0,a:-1.57,walk:0,cd:0,dash:0,inv:0,guard:9,reply:0,combo:0,chain:0,hurt:0,charge:0}
+ p={x:225,y:258,hp:100,e:0,a:-1.57,walk:0,stride:0,runRow:0,faceRight:false,cd:0,dash:0,inv:0,guard:9,reply:0,combo:0,chain:0,hurt:0,charge:0}
  casts=[];bursts=[];ghosts=[]
  b={stride:0,dust:0,turn:0,side:-1,course:2,x:410,y:184,hp:phase===2?2970:cfg.life,post:0,state:'wait',rem:.79,len:.79,a:2,blink:0,id:-1,step:0,calm:0}
  stats={parry:0,perfect:0,exec:0,hits:0,combo:0,damage:0}
@@ -124,7 +124,19 @@ function player(dt){
  if(!held.heavy||p.charge>=.65){let full=p.charge>=.65;p.charge=0;p.a=dir(p,b)
  p.hit={age:0,wind:.14,total:.48,speed:340,reach:126,dmg:full?86:30,post:full?29:9,heavy:true,index:3}}}
  if(!p.hit&&!p.dash&&p.guard>=cfg.guard){
- if(mag){p.a=a;p.walk+=dt*mag;move(p,a,dt*mag*(p.charge?90:197))}
+ if(mag){
+   const x=p.x,y=p.y
+   p.a=a
+   move(p,a,dt*mag*(p.charge?90:197))
+   const distance=hypot(p.x-x,p.y-y)
+   p.walk=distance>.0001?1:0
+   p.stride=(p.stride+distance)%56
+   // Preserve facing near the vertical axis, even with stick noise.
+   if(abs(cos(a))>.22)p.faceRight=cos(a)>0
+   const vertical=abs(sin(a))
+   if(vertical>.65)p.runRow=sin(a)<0?8:4
+   else if(vertical<.54)p.runRow=0
+ }
  else p.walk=0}
 }
 function wind(id,step=0){
@@ -279,7 +291,7 @@ function tick(dt){
  age+=dt;shake=max(0,shake-43*dt);flash=max(0,flash-2.2*dt);labelTime-=dt
  for(let f of fx){f.life-=dt;f.x+=dt*f.vx;f.y+=dt*f.vy;f.vy+=dt*366}
  fx=fx.filter(f=>f.life>0);echo=echo.filter(f=>(f.life-=dt)>0)
- if(mode==='intro'){p.walk=age<1.1?age:0;p.a=dir(p,b);p.x=170+55*min(1,age/1.1)}
+ if(mode==='intro'){p.walk=age<1.1?1:0;p.stride=min(55,age*50);p.a=dir(p,b);p.faceRight=true;p.x=170+55*min(1,age/1.1)}
  if(mode==='intro'&&age>2.6){mode='play';age=0}
  if(mode==='change'){if(age-dt<.88&&age>=.88){impact(74,'#ff572e',b.x,b.y-64,.1);sound('boom');music.currentTime=32}
  if(age>2.1){mode='play';age=0;p.guard=9;p.inv=.4}}

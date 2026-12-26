@@ -1,6 +1,10 @@
-# Ashen Circuit • 0.2.4
+# Ashen Circuit • 0.2.5
 
 Uma batalha em pixel art contra Vesper, o Carrasco Divino. Twin Tails Studios.
+
+## Tela cheia e controle
+
+Toque ou clique em Iniciar Duelo para solicitar tela cheia. Se iniciar pelo controle, o navegador pode exigir um toque no ícone no alto da tela. G alterna a tela cheia. Start mostra o guia durante a pausa. LT, RT, cliques dos analógicos, direcional digital e analógico direito não têm ação no duelo.
 
 ## Eclipse
 
@@ -10,7 +14,7 @@ No menu, toque em Treinar Eclipse ou pressione V. A transformação usa 16 poses
 
 Abra index.html em um navegador moderno. Para servir por HTTP, execute `python -m http.server 8000` na raiz e visite http://localhost:8000. Não há dependências de produção nem etapa de build.
 
-| Ação | Teclado | Controle padrão |
+| Ação | Teclado | GameSir (modo Xbox) |
 |---|---|---|
 | Movimento | WASD | Analógico esquerdo |
 | Ataque e contra-ataque | J | X |
@@ -23,7 +27,7 @@ Abra index.html em um navegador moderno. Para servir por HTTP, execute `python -
 | Próximo padrão no treino | N | Select |
 | Áudio e efeitos reduzidos | M e F | Botões na tela |
 
-Na tela inicial, H abre a ajuda e T inicia o treino. No celular, jogue em paisagem, mova com o lado esquerdo e use os botões à direita. Toque em II para reduzir efeitos ou voltar ao menu.
+Na tela inicial, Y no GameSir ou H abre a ajuda e T inicia o treino. No celular, jogue em paisagem, mova com o lado esquerdo e use os botões à direita. Toque em II para reduzir efeitos ou voltar ao menu.
 
 Observe a postura, a espada e o ritmo de Vesper. Apare o contato nos primeiros 85 ms da defesa para ganhar energia e uma janela de 400 ms de contra-ataque com J. Até 180 ms, a defesa comum ainda bloqueia o golpe. Quebre a postura dourada, aproxime-se e execute em até 3 s. A segunda fase começa em 55% da vida.
 

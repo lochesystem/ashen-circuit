@@ -24,35 +24,88 @@ function sound(k){
  for(let i=0;i<a.length;i++)a[i]=(2*random()-1)*(1-i/a.length)**5
  let s=ac.createBufferSource(),l=ac.createBiquadFilter(),v=ac.createGain();s.buffer=n;l.type='bandpass';l.frequency.setValueAtTime(f*6,now);l.frequency.exponentialRampToValueAtTime(f,now+d*.45);v.gain.value=k==='boom'?1:.42;s.connect(l).connect(v).connect(ac.destination);s.start()
  }}
+// Touch activation is granted on pointerup. Gamepad polling may lack
+// browser activation, so the fullscreen control stays available in play.
+const root=document.documentElement
+const full=()=>!!(document.fullscreenElement||document.webkitFullscreenElement)
+let fullTouch=null,fullPending=false,fullFailure=0
+async function fullscreen(toggle=false){
+ if(fullPending)return
+ if(full()&&!toggle)return
+ fullPending=true
+ try{
+   if(full()){
+     await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+     return
+   }
+   const enter=root.requestFullscreen||root.webkitRequestFullscreen
+   if(!enter)throw Error('unsupported')
+   await enter.call(root,{navigationUI:'hide'})
+   fullFailure=0
+   try{await screen.orientation?.lock?.('landscape')}catch{}
+ }catch{fullFailure=performance.now()+3200}
+ finally{fullPending=false}
+}
+function fullscreenUI(){
+ const menu=mode==='menu'||paused
+ if(!menu&&(full()||mode!=='play'))return
+ const x=menu?566:training?471:525,y=21,w=menu?122:48
+ box(x-w/2,y-12,w,24,'#060a19e8')
+ box(x-w/2,y+11,w,1,'#9e855a')
+ for(const dx of [-1,1])for(const dy of [-1,1]){
+   const u=x-(menu?46:0)+dx*7,v=y+dy*6
+   line(u,v,u-4*dx,v,gold,1.6);line(u,v,u,v-4*dy,gold,1.6)
+ }
+ if(menu)text(full()?'SAIR DA TELA':'TELA CHEIA',x+12,y+3,10,white)
+ buttons.push({x,y,w,h:29,k:'screen'})
+ if(!full()&&performance.now()<fullFailure){
+   box(158,47,324,20,'#060a19f0')
+   text(pad?'Toque em tela cheia para ativar':'Tela cheia indisponível neste navegador',320,61,10,gold)
+ }
+}
 function command(k){
  if(!ready)return
+ if(mode==='menu'&&['attack','train','eclipse','dash','pause','execute','parry','special','heavy'].includes(k)&&fullTouch===null)fullscreen()
  unlock()
  if(k==='mute'){mute=!mute;music.muted=mute;return}
  if(k==='fx'){quiet=!quiet;return}
  if(k==='eclipse'&&mode==='menu'){training=true;chosen=12;start(true);return}
  if(k==='train'){training=!training;start(true);return}
  if(k==='back'){paused=false;mode='menu';training=false;return}
- if(k==='next'&&training){chosen=(chosen+1)%moves.length;start(true);return}
- act(k)
+ if(k==='next'&&training&&mode==='play'&&!paused){chosen=(chosen+1)%moves.length;start(true);return}
+ if(k!=='next'||mode==='help')act(k)
 }
 const keys={KeyJ:'attack',KeyK:'parry',KeyL:'heavy',KeyE:'execute',KeyI:'special',Space:'dash',Enter:'attack',Escape:'pause',KeyM:'mute',KeyF:'fx',KeyV:'eclipse',KeyT:'train',KeyN:'next',KeyH:'help'}
-onkeydown=e=>{if(e.repeat)return;pressed[e.code]=true;const k=keys[e.code];if(k){e.preventDefault();held[k]=true;command(k)}}
+onkeydown=e=>{if(e.repeat)return;if(e.code==='KeyG'){e.preventDefault();fullscreen(true);return}pressed[e.code]=true;const k=keys[e.code];if(k){e.preventDefault();held[k]=true;command(k)}}
 onkeyup=e=>{pressed[e.code]=false;held[keys[e.code]]=false}
 onblur=()=>{held={};pressed={};ids={};joystick=null;if(mode==='play')paused=true}
 const xy=e=>{let r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*640/r.width,y:(e.clientY-r.top)*360/r.height}}
 cv.onpointerdown=e=>{
  cv.setPointerCapture(e.pointerId);const pos=xy(e)
- if(e.pointerType==='touch'){mobile=true;pad=false
- if(mode==='menu'&&!document.fullscreenElement)document.documentElement.requestFullscreen?.().then(()=>screen.orientation.lock('landscape')).catch(()=>{})}
- let btn=buttons.find(q=>dist(q,pos)<=q.r)
+ let btn=buttons.find(q=>q.w?abs(q.x-pos.x)<=q.w/2&&abs(q.y-pos.y)<=q.h/2:dist(q,pos)<=q.r)
+ if(btn?.k==='screen'){
+   if(e.pointerType==='mouse')fullscreen(true)
+   else fullTouch={id:e.pointerId,toggle:true}
+   return
+ }
+ if(e.pointerType!=='mouse'){
+   mobile=true;pad=false
+   if(mode==='menu'&&!full())fullTouch={id:e.pointerId,toggle:false}
+ }
  if(btn){ids[e.pointerId]=btn.k;held[btn.k]=true;command(btn.k);return}
  if(mode==='menu'){command(pos.x<260&&pos.y>=305&&pos.y<330?'eclipse':pos.x<260&&pos.y>280&&pos.y<305?'train':pos.y>251&&pos.y<290?'help':'attack');return}
- if(mode!=='play'||paused){command('pause');return}
+ if(paused)return
+ if(mode!=='play'){command('pause');return}
  if(pos.x<320)joystick={...pos,id:e.pointerId,dx:0,dy:0}
  else command('attack')
 }
 cv.onpointermove=e=>{if(joystick?.id===e.pointerId){let v=xy(e);joystick.dx=v.x-joystick.x;joystick.dy=v.y-joystick.y}}
-cv.onpointerup=cv.onpointercancel=e=>{if(joystick?.id===e.pointerId)joystick=null;held[ids[e.pointerId]]=false;delete ids[e.pointerId]}
+cv.onpointerup=cv.onpointercancel=e=>{
+ if(fullTouch?.id===e.pointerId){
+   const {toggle}=fullTouch;fullTouch=null
+   if(e.type==='pointerup'&&(toggle||mode!=='help'))fullscreen(toggle)
+ }
+ if(joystick?.id===e.pointerId)joystick=null;held[ids[e.pointerId]]=false;delete ids[e.pointerId]}
 function inputs(){
  ax=(+!!pressed.KeyD)-!!pressed.KeyA;ay=(+!!pressed.KeyS)-!!pressed.KeyW
  let gp=Array.from(navigator.getGamepads?.()||[]).find(Boolean)
@@ -62,10 +115,10 @@ function inputs(){
  ;['dash','execute','attack','heavy','parry','special',null,null,'next','pause'].forEach((k,i)=>{
  if(!k)return
  let down=gp.buttons[i]?.pressed
- if(down&&!lastPad[i]){pad=true;held[k]=true;command(k)}
+ if(down&&!lastPad[i]){pad=true;held[k]=true;command(mode==='menu'&&i===3?'help':k)}
  if(!down&&lastPad[i])held[k]=false
  lastPad[i]=down})
- }else pad=false
+ }else {if(lastPad[3])held.heavy=false;lastPad=[];pad=false}
  if(joystick){ax=joystick.dx/28;ay=joystick.dy/28}
 }
 function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(round(x),round(y),round(w),round(h))}
@@ -86,6 +139,15 @@ function sprite(id,x,y,reverse=false,pivot=.5,lit=false){
  g.drawImage(im,-round(im.width*pivot),-im.height);g.restore()
 }
 function shadow(o,r){g.beginPath();g.ellipse(o.x,o.y,r,r*.25,0,0,TAU);g.fillStyle='#010614b0';g.fill()}
+// Pixel anchors measured at Eira's hairline, independent of scarf and blade.
+// Match the ground line in each direction and leave one pixel of weight shift.
+const runAnchors=[22,16,20,16,15,14,15,13,14,11,14,12]
+function drawStride(i,x,y,flip){
+ const im=art['run'+i],height=(i<4?49:52)+(i%2)
+ g.save();g.translate(round(x),round(y));if(flip)g.scale(-1,1)
+ g.drawImage(im,-runAnchors[i],-height,im.width,height)
+ g.restore()
+}
 function heroDraw(){
  let {x,y,a,hit:h}=p,flip=cos(a)>0,up=sin(a)<-.61,down=sin(a)>.61,straight=abs(cos(a))<.32
  let frame=-1,i=up?straight?4:3:down?straight?0:1:2,run=false
@@ -100,12 +162,13 @@ function heroDraw(){
  if(up){run=true;i=12+min(3,floor(f*4))}
  else {let n=h.heavy?2:h.index%3;frame=4*n+(f<.18?0:f<.31?1:f<.48?2:3);if(n===2&&f<.48)y-=round(12*sin(f*PI/.48))}
  }else if(p.walk){
- run=true;i=(up?8:down?4:0)+floor(p.walk*14)%4
- y-=abs(sin(p.walk*22))*3
+ run=true;i=p.runRow+floor(p.stride/14)
+ flip=p.faceRight
  }else y+=sin(time*4)
  glow(x,y-22,38,p.guard<.18?'#6cfaffbc':'#16eaff37')
  let off=run?.43:[.43,.45,.4,.37,.41,.39,.42,.37,.42,.62,.64,.51,.39,.4,.54,.51][i]
  if(frame>=0)cel('fence',frame,x,y,flip)
+ else if(run&&i<12)drawStride(i,x,y,flip)
  else sprite((run?'run':'hero')+i,x,y,flip,off,p.hurt>.16)
  if(h)blade(x,y-22,a,h.heavy?96:76,(h.age/h.total-.11)/.81,frost,!!(h.index%2))
  if(p.dash&&!quiet){
@@ -125,6 +188,29 @@ function button(x,y,r,k,label,active=false){
  buttons.push({x,y,r,k})
  g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=held[k]||active?'#267881bf':'#05102099';g.fill()
  ring(x,y,r,active?ice:'#fceac198',1);text(label,x,y+3,r>=23?10:8,active?ice:white)
+}
+function controls(pausing){
+ box(45,28,550,304,'#070916f5')
+ box(45,28,550,1,'#b89861');box(45,331,550,1,'#b89861')
+ text(pausing?'PAUSA':'A ARTE DO DUELO',320,60,19,gold,'serif')
+ text('GAMESIR   /   MODO XBOX',320,80,10,ice)
+ const rows=[
+ ['LS','WASD','Mover Eira'],['X','J','Golpe / revide'],['Y','L','Segure para carregar'],['A','ESPAÇO','Esquiva'],['LB','K','Aparar no contato'],
+ ['RB','I','Nova com energia cheia'],['B','E','Executar após quebra'],['START','ESC','Pausar / voltar'],['SELECT','N','Próximo golpe no treino'],['LT RT','—','Sem ação no duelo']]
+ rows.forEach(([key,kb,name],i)=>{
+   const x=i<5?62:328,y=105+i%5*24
+   box(x,y-13,250,21,i%2?'#141829':'#1b2033')
+   text(key,x+25,y,10,ice);text(kb,x+73,y,10,gold)
+   text(name,x+99,y,10,white,'monospace','left')
+ })
+ text('LS = analógico esquerdo    •    G = tela cheia',320,232,10,gold)
+ if(pausing){
+   button(193,281,27,'fx',quiet?'FX OFF':'FX ON');button(320,281,33,'pause','VOLTAR',true);button(447,281,27,'back','MENU')
+ }else{
+   text('Após um parry perfeito, pressione X para revidar.',320,257,10,white)
+   text('Quebre a postura dourada e aperte B perto de Vesper.',320,273,10,white)
+   text('◆   VOLTAR   /   B   ◆',320,309,12,gold)
+ }
 }
 function hud(){
  box(0,0,196,42,'#050915af')
@@ -149,12 +235,9 @@ function hud(){
  button(544,226,21,'special','NOVA',p.e===100)
  if(b.state==='break')button(465,247,24,'execute','EXEC.')
  }
- if(paused){
- box(0,0,640,360,'#030516de');text('PAUSA',320,107,28,gold,'serif')
- text('WASD   MOVER      J   ATACAR      K   APARAR      ESPAÇO   DASH',320,145)
- text('L   CARREGAR      I   NOVA        E   EXECUTAR',320,165)
- button(215,227,31,'fx',quiet?'FX OFF':'FX ON');button(320,227,42,'pause','VOLTAR',true);button(425,227,31,'back','MENU')
- }}
+ if(paused){buttons=[];controls(true)}
+ fullscreenUI()
+}
 function motes(){
  if(quiet)return
  for(let i=1;i<=84;i++){
@@ -165,20 +248,17 @@ function draw(){
  buttons=[]
  if(mode==='menu'||mode==='help'){
  g.drawImage(art.title,0,0);motes()
- if(mode==='help'){
- box(34,22,572,314,'#070916f2')
- text('A ARTE DO DUELO',320,63,19,gold,'serif')
- ;['Mover   WASD / analógico       Golpe   J / X','Parry   K / LB                 Dash    Espaço / A','Forte   segure L / Y           Nova    I / RB','Execute E / B perto de Vesper quando ele cair.','','Observe a postura de Vesper e apare no contato.','Depois de um parry perfeito, ataque para revidar.','Complete a barra azul para liberar a Super Nova.','Treino    N / Select muda o padrão. Esc / Start pausa.'].forEach((s,i)=>text(s,320,95+i*21,11,i>=5?ice:white))
- text('◆   VOLTAR   ◆',320,309,12,gold);return}
+ if(mode==='help'){controls(false);return}
+ fullscreenUI()
  text('T W I N   T A I L S    /    S T U D I O S',160,62,8,gold)
  text('ASHEN',159,133,69,white,'serif')
  text('C I R C U I T',160,164,27,gold,'serif')
  line(46,181,273,181,'#967354');text('◆',159,185,12,gold)
  box(73,215,174,30,'#090b18d5');box(73,215,174,1,gold);box(73,244,174,1,gold)
  text('◆   INICIAR DUELO   ◆',160,234,12,sin(time*4)>0?gold:white)
- text('COMANDOS    /    H',160,270,10,white);text('TREINAMENTO    /    T',160,295,10,ice)
+ text('GAMESIR E TECLADO   /   Y • H',160,270,10,white);text('TREINAMENTO    /    T',160,295,10,ice)
  text('TREINAR ECLIPSE    /    V',160,319,10,gold)
- text('0.2.4     •     CATEDRAL DO ÚLTIMO SOL',160,341,8,'#b1b1c5')
+ text('0.2.5     •     CATEDRAL DO ÚLTIMO SOL',160,341,8,'#b1b1c5')
  return}
  g.save()
  let zoom=mode==='intro'?1+.13*max(0,1-age/2.6):p.inv>.69?1.06:1
