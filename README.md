@@ -1,8 +1,10 @@
-# Ashen Circuit • 0.2.5
+# Ashen Circuit • 0.2.6
 
 Uma batalha em pixel art contra Vesper, o Carrasco Divino. Twin Tails Studios.
 
 ## Tela cheia e controle
+
+Em telas mais largas que 16:9, as galerias laterais prolongam a catedral e os comandos acompanham as bordas. A área jogável continua em 640 × 360, preservando as distâncias dos ataques.
 
 Toque ou clique em Iniciar Duelo para solicitar tela cheia. Se iniciar pelo controle, o navegador pode exigir um toque no ícone no alto da tela. G alterna a tela cheia. Start mostra o guia durante a pausa. LT, RT, cliques dos analógicos, direcional digital e analógico direito não têm ação no duelo.
 

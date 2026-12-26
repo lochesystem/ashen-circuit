@@ -1,9 +1,19 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#050912">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Ashen Circuit • Twin Tails Studios</title>
 <style>
-*{touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}body{margin:0;background:#050912;color:#ffe3ae;overflow:hidden;display:grid;place-items:center;height:100dvh;font:14px monospace}canvas{width:min(100vw,177.77778dvh);aspect-ratio:16/9;image-rendering:pixelated;cursor:pointer}aside{display:none}@media(orientation:portrait){aside{display:block;position:absolute;bottom:14%}}
+*{touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body,#stage{margin:0;width:100%;height:100%;background:#050912;overflow:hidden;overscroll-behavior:none;color:#ffe3ae;font:14px monospace}
+#stage{position:fixed;inset:0}
+#stage::backdrop{background:#050912}
+canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;height:var(--height,100%);image-rendering:pixelated;cursor:pointer}
+aside{display:none}@media(orientation:portrait){aside{display:block;position:absolute;bottom:14%;text-align:center;width:100%}}
 </style>
-<canvas id="screenGame" width="640" height="360" aria-label="Ashen Circuit"></canvas>
-<aside>↻ Gire o aparelho para jogar</aside>
-<script src="display.js?v=025"></script><script src="combat.js?v=025"></script><script src="motion.js?v=025"></script><script src="vesper.js?v=025"></script><script src="game.js?v=025"></script></html>
+<main id="stage"><canvas id="screenGame" width="640" height="360" aria-label="Ashen Circuit"></canvas>
+<aside>↻ Gire o aparelho para jogar</aside></main>
+<script src="display.js?v=026"></script><script src="combat.js?v=026"></script><script src="motion.js?v=026"></script><script src="vesper.js?v=026"></script><script src="game.js?v=026"></script></html>
