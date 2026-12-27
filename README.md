@@ -1,4 +1,4 @@
-# Ashen Circuit • 0.5.4
+# Ashen Circuit • 0.5.5
 
 Uma batalha em pixel art contra Vesper, o Carrasco Divino. Twin Tails Studios.
 

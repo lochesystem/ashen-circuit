@@ -128,11 +128,13 @@ function player(dt){
  if(p.hurt>0)return
  let h=p.hit
  if(h){
+ if(h.age<h.wind-.05&&h.age+dt>=h.wind-.05)sound(h.heavy?'heavyCut':'cut',h.index)
  h.age+=dt
  if(h.age<h.wind)move(p,p.a,min(h.speed*dt,max(0,dist(p,b)-49)))
  if(!h.done&&h.age>=h.wind){
- h.done=true;sound('cut')
+ h.done=true
  if(dist(p,b)<=h.reach&&!(b.state==='travel'&&b.kind==='fall')){
+ sound(h.heavy?'crush':'strike')
  stats.hits++;burst("hit",b.x,b.y-48,p.a,h.heavy?49:29);impact(h.heavy?24:13,'#56edff',b.x,b.y-48,h.heavy?.05:.025)
  damage(h.dmg,h.post)
  if(h.counter){burst('split',p.x,p.y-24,p.a,145);move(p,p.a,106);p.inv=.25}
@@ -344,7 +346,7 @@ function advanceExecution(dt){
    const i=e.hits++
    b.hp=max(training?1:0,b.hp-f.damage[i])
    e.hold=[.042,.05,.095][i]
-   sound('cut');sound(i===2?'boom':'ting');sound('stab'+i)
+   sound('cut');sound(i===2?'crush':'strike');sound('stab'+i)
  }
  if(prev<f.grab&&e.age>=f.grab)sound('guard')
  if(prev<f.toss&&e.age>=f.toss){sound('enough');sound('slash');sound('dash')}
@@ -390,7 +392,7 @@ function advanceNova(dt){
   b.hp=max(training?1:0,b.hp-novaDamage[i])
   if(i===6){sound('boom');sound('perfect');sound('groan')}
   else{
-   sound('rift'+i);if(i%2===0)sound('cut')
+   sound('rift'+i);if(i%2===0)sound('strike')
    if(i===0||i===4)sound('pain')
   }
  }

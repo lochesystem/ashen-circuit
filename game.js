@@ -2,10 +2,11 @@
 const cv=document.querySelector('canvas'),g=cv.getContext('2d',{alpha:false}),gold='#ffda94',ice='#78faff',white='#fffae9',red='#ff6347',art={}
 g.imageSmoothingEnabled=false
 let mute=false,ready=false,mobile=matchMedia('(pointer:coarse)').matches,pad=false,joystick=null,ids={},pressed={},buttons=[],lastPad=[],noShake=false
-function sound(k){
+function sound(k,combo){
  if(ac&&!mute&&k.startsWith('rift')){novaSweep(Number(k[4]));return}
  if(!ac||mute)return
  if(voiceFiles.includes(k)||Object.hasOwn(cues,k)||k==='pain'||k.startsWith('stab')){cry(k);return}
+ if(bladeSounds.has(k))return bladeSound(k,combo)
  if(k==='evade'){
    // A filtered air sweep with a short, high glass overtone.
    const now=ac.currentTime,d=.36,n=ac.createBuffer(1,round(ac.sampleRate*d),ac.sampleRate)
@@ -22,18 +23,18 @@ function sound(k){
    o.connect(chime).connect(buses.effects);o.start();o.stop(now+.32)
    return
  }
- let metallic=['perfect','guard','ting'].includes(k)
- let f=({perfect:995,guard:550,ting:760,slash:148,cut:246,hurt:95,boom:69,dash:270})[k]
- const now=ac.currentTime,d=k==='perfect'?.64:k==='boom'?.71:.18
+ // The ringing overtones belong only to a successful deflection.
+ const f=k==='perfect'?995:760
+ const now=ac.currentTime,d=k==='perfect'?.64:.18
  for(let i=0;i<3;i++){
  let o=ac.createOscillator(),v=ac.createGain(),a=f*[1,1.48,2.53][i]
- o.type=metallic?'sine':i?'triangle':'sine';o.frequency.setValueAtTime(a,now);o.frequency.exponentialRampToValueAtTime(a*(metallic?1.01:.17),now+d*.81)
- v.gain.setValueAtTime((metallic?.067:.14)/(1+i),now);v.gain.exponentialRampToValueAtTime(.0001,now+d);o.connect(v).connect(buses.effects);o.start();o.stop(now+d)
+ o.type='sine';o.frequency.setValueAtTime(a,now);o.frequency.exponentialRampToValueAtTime(a*1.01,now+d*.81)
+ v.gain.setValueAtTime( .067/(1+i),now);v.gain.exponentialRampToValueAtTime(.0001,now+d);o.connect(v).connect(buses.effects);o.start();o.stop(now+d)
  }
  {
  let n=ac.createBuffer(1,round(ac.sampleRate*d),ac.sampleRate),a=n.getChannelData(0)
  for(let i=0;i<a.length;i++)a[i]=(2*random()-1)*(1-i/a.length)**5
- let s=ac.createBufferSource(),l=ac.createBiquadFilter(),v=ac.createGain();s.buffer=n;l.type='bandpass';l.frequency.setValueAtTime(f*6,now);l.frequency.exponentialRampToValueAtTime(f,now+d*.45);v.gain.value=k==='boom'?1:.42;s.connect(l).connect(v).connect(buses.effects);s.start()
+ let s=ac.createBufferSource(),l=ac.createBiquadFilter(),v=ac.createGain();s.buffer=n;l.type='bandpass';l.frequency.setValueAtTime(f*6,now);l.frequency.exponentialRampToValueAtTime(f,now+d*.45);v.gain.value=.42;s.connect(l).connect(v).connect(buses.effects);s.start()
  }}
 // Touch activation is granted on pointerup. Gamepad polling may lack
 // browser activation, so the fullscreen control stays available in play.

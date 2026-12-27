@@ -177,3 +177,73 @@ function novaSweep(i){
  }else amp.connect(buses.effects)
  src.start()
 }
+
+// Blade air and contact are separate events. Keep the noise generator
+// independent of combat RNG and reuse one buffer across the entire duel.
+let bladeNoise,bladeTake=0
+const bladeSounds=new Set(['cut','heavyCut','slash','strike','crush','hurt','guard','dash','boom'])
+function bladeSound(kind,combo=0){
+ if(!bladeNoise){
+  bladeNoise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate)
+  const samples=bladeNoise.getChannelData(0)
+  let seed=131
+  for(let i=0;i<samples.length;i++){
+   seed=seed*16807%2147483647
+   samples[i]=seed/1073741824-1
+  }
+ }
+ const now=ac.currentTime,take=bladeTake++%7
+ const rate=[1,.94,1.04,.97,1.06,.93,1.02][take]
+ function layer(from,to,attack,length,level,delay=0,body=false){
+  const t=now+delay,end=t+length,gain=ac.createGain()
+  gain.gain.setValueAtTime(0,t)
+  gain.gain.linearRampToValueAtTime(level,t+attack)
+  gain.gain.exponentialRampToValueAtTime(level*.001,end)
+  gain.connect(buses.effects)
+  const src=ac.createBufferSource(),eq=ac.createBiquadFilter()
+  src.buffer=bladeNoise
+  eq.type=body?'lowpass':'bandpass'
+  eq.Q.value=body?-3:.68
+  eq.frequency.setValueAtTime(from*rate,t)
+  eq.frequency.exponentialRampToValueAtTime(to*rate,t+attack+length*.36)
+  src.connect(eq).connect(gain)
+  src.start(t,(take*.047+delay*3)% .34,length)
+ }
+ // A single short downward pulse, damped before a sustained note develops.
+ function thud(start,end,length,level){
+  const src=ac.createOscillator(),gain=ac.createGain()
+  src.frequency.setValueAtTime(start*rate,now)
+  src.frequency.exponentialRampToValueAtTime(end,now+length*.45)
+  gain.gain.setValueAtTime(0,now)
+  gain.gain.linearRampToValueAtTime(level,now+.004)
+  gain.gain.exponentialRampToValueAtTime(.0001,now+length)
+  src.connect(gain).connect(buses.effects)
+  src.start();src.stop(now+length)
+ }
+ if(kind==='hurt'){
+  layer(1650,260,.002,.098,.48)
+  layer(940,190,.008,.27,.95,.006,true)
+  layer(3400,510,.004,.075,.15,.022)
+  thud(175,51,.205,.23)
+ }else if(kind==='strike'||kind==='crush'){
+  const heavy=kind==='crush'
+  layer(4900,850,.001,.051,.29)
+  layer(1850,310,.004,.135,.42,.006)
+  layer(790,160,.006,heavy?.24:.15,.82,.002,true)
+  thud(heavy?155:225,heavy?49:78,heavy?.19:.11,heavy?.23:.15)
+ }else if(kind==='boom'){
+  layer(1280,90,.004,.32,.51)
+  layer(560,85,.014,.65,1.3,.002,true)
+  thud(135,39,.39,.24)
+ }else if(kind==='dash'||kind==='guard'){
+  if(kind==='dash')layer(1100,180,.022,.24,.53)
+  else layer(2700,650,.013,.105,.19)
+ }else{
+  const boss=kind==='slash',heavy=boss||kind==='heavyCut'
+  const pitch=boss?.56:heavy?.77:[1,1.18,.92,1][combo]
+  const peak=boss?.019:.045
+  layer(1450*pitch,190,peak,heavy?.31:.18,heavy?.62:.44)
+  layer(6100*pitch,740,peak*.84,heavy?.21:.145,.19,.006)
+  if(heavy)layer(680,125,.038,.34,.86,.001,true)
+ }
+}
