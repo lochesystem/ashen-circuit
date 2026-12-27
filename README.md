@@ -1,4 +1,4 @@
-# Ashen Circuit • 0.5.0
+# Ashen Circuit • 0.5.1
 
 Uma batalha em pixel art contra Vesper, o Carrasco Divino. Twin Tails Studios.
 
@@ -10,7 +10,7 @@ Cada um dos 13 padrões de Vesper tem uma fala ou esforço vocal. Ele reage aos 
 
 ## Interface e voz de Vesper
 
-Use as setas e Enter ou o direcional e A para escolher uma opção. Em Controles, toque em Rugido ou Grito para ouvir Vesper. No GameSir use LB e RB. No teclado use K e I. O grito acompanha a Guilhotina, com intervalo mínimo de 10 segundos entre repetições. O rugido acompanha a mudança para a segunda fase. A música baixa durante as falas.
+Use as setas e Enter ou o direcional e A para escolher uma opção. Em Controles, toque em Rugido ou Grito para ouvir Vesper. No GameSir use LB e RB. No teclado use K e I. O grito acompanha a Guilhotina, com intervalo mínimo de 10 segundos entre repetições. O rugido acompanha a mudança para a segunda fase. A música de combate mantém o volume durante as falas. As reações de dor usam gravações mais graves e tocam na velocidade original do banco de áudio.
 
 ## Execução sincronizada
 
