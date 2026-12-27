@@ -17,6 +17,7 @@ function move(o,a,d){
  o.x=clamp(o.x,(o===b?49:31)-wing,(o===b?591:609)+wing)
  o.y=clamp(o.y,o===b?111:95,o===b?306:313)
 }
+const introEnd=3.18,defeatEnd=2.28
 const judgmentSpeed=384,judgmentLife=680/judgmentSpeed
 const moves=[
  ['Sentença','arc',.78,138],['Guilhotina','line',.94,240],['Trindade','arc',.73,140,.43,.79],
@@ -45,7 +46,8 @@ function act(k){
  if(mode==='help'){mode='menu';return}
  if(mode==='menu'){if(k==='help'){mode='help';return}start();return}
  if(mode==='intro'){mode='play';p.x=225;p.walk=0;age=0;return}
- if(mode==='win'||mode==='dead'){if(age>.5)start(true);return}
+ if(mode==='win'||mode==='dead'){if(mode==='dead'?age>=defeatEnd:age>.5)start(true);return}
+ if(mode==='change')return
  if(k==='pause'){paused=!paused;return}
  if(paused||mode!=='play'||execution||nova)return
  queue.push({k,ttl:.145})
@@ -107,7 +109,10 @@ function receive(red=false,shot=null){
  if(!training&&!flag('god')){p.hp=max(0,p.hp-d);stats.damage+=d}
  p.riposte=0;p.hurt=.23;p.inv=.65;p.chain=p.charge=0;p.hit=null;p.reply=0
  impact(20,'#fa453d',p.x,p.y-25,.055);sound('hurt');move(p,dir(b,p),16)
- if(!p.hp){mode='dead';age=0}
+ if(!p.hp){
+   mode='dead';age=0;p.leftFall=b.x<p.x
+   queue=[];shots=[];labelTime=0;echo=[];ghosts=[]
+ }
 }
 function player(dt){
  let mag=min(1,hypot(ax,ay)),a=mag?atan2(ay,ax):dir(p,b)
@@ -414,15 +419,23 @@ function tick(dt){
    focus=max(0,focus-slow)
    dt-=slow*(1-cfg.focusRate)
  }
+ const sceneDt=dt
+ if(mode==='dead')dt*=.19
  time+=dt
- if(freeze>0){freeze-=dt;return}
+ if(freeze>0){freeze-=sceneDt;return}
  casts=casts.filter(o=>(o.age+=dt)<.91)
  bursts=bursts.filter(o=>(o.age+=dt)<.55);ghosts=ghosts.filter(o=>(o.life-=dt)>0)
- age+=dt;shake=max(0,shake-43*dt);flash=max(0,flash-2.2*dt);labelTime-=dt
+ age+=sceneDt;shake=max(0,shake-43*dt);flash=max(0,flash-2.2*dt);labelTime-=dt
  for(let f of fx){f.life-=dt;f.x+=dt*f.vx;f.y+=dt*f.vy;f.vy+=dt*366}
  fx=fx.filter(f=>f.life>0);echo=echo.filter(f=>(f.life-=dt)>0)
- if(mode==='intro'){p.walk=age<1.1?1:0;p.stride=min(55,age*50);p.a=dir(p,b);p.faceRight=true;p.x=170+55*min(1,age/1.1)}
- if(mode==='intro'&&age>2.6){mode='play';age=0}
+ if(mode==='dead'){
+   if(age-sceneDt<1.02&&age>=1.02)burst('dust',p.x,p.y,0,23)
+   return
+ }
+ if(mode==='intro'){
+   p.a=dir(p,b);p.faceRight=true
+   if(age>=introEnd){mode='play';age=0}
+ }
  if(mode==='change'){if(age-dt<.48&&age>=.48)sound('roar');if(age-dt<.88&&age>=.88){impact(74,'#ff572e',b.x,b.y-64,.1);sound('boom')}
  if(age>2.1){mode='play';age=0;p.guard=9;p.inv=.4}}
  if(mode!=='play')return
@@ -431,7 +444,9 @@ function tick(dt){
  if(mode!=='play'||execution||nova)return
  if(b.state!=='travel'&&dist(p,b)<40&&!p.dash)move(p,dir(b,p),(40-dist(p,b))*.45)
  ai(dt)
- for(let s of shots){s.life-=dt
+ if(mode!=='play')return
+ for(let s of shots){
+ if(mode!=='play')breaks.life-=dt
  if(s.wave){s.r+=dt*209;if(threatened(o=>abs(dist(s,o)-s.r)<7)){receive(true);s.life=0}}
  else{Object.assign(s,at(s,s.a,s.speed*dt))
  if(s.back&&dist(s,b)<36){s.life=0;burst('return',s.x,s.y-21,s.a,45);damage(85,22);impact(22,'#74ffff',b.x,b.y-32)}

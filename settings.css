@@ -1,4 +1,3 @@
-#portrait{position:absolute;z-index:1;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%)}
 #settings:not([hidden]){position:absolute;inset:0;z-index:2;background:#020510ba;display:grid;place-items:center}
 #settings section{width:min(81vw,138vh);container-type:inline-size;background:linear-gradient(145deg,#101e31fa,#060b17 68%);border:1px solid #ca9c61;box-shadow:0 0 0 4px #080914,0 0 0 5px #94704d,0 15px 48px #000a;color:#fce7bd;text-align:center}
 #settings h2{margin:3.5cqw 0 1.6cqw;font:bold 4.3cqw Georgia,serif;letter-spacing:.5cqw}

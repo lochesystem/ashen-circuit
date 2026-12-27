@@ -199,15 +199,14 @@ function drawCorona(x,y,erupt){
 function bossDraw(){
  let {id,i,air,right}=pose(),{x,y}=b
  const s=b.state,w=s==='wind',a=s==='swing',k=b.kind
- if(mode==='intro'){y+=round(28*max(0,1-age/2));id='smite';i=age<.72?9:age<1?10:age<1.22?11:1;right=false}
+ if(mode==='intro'||mode==='change')return ritual()
  let h=y-air-(id==='eclipse'?[108,94,78,63,82,99,109,118,117,122,126,108,99,84,92,114][i]:id==='stride'?81:97)
  if(mode!=='win'&&s!=='break'){
    const erupt=phase===2&&(mode!=='change'||age>.86)
    drawCorona(x,h,erupt)
  }
- if(mode==='win'||s==='break'||mode==='change'){
-   let n=mode==='change'?(age<.5?4:8):5
-   sprite((phase===2&&(mode!=='change'||age>.86)?'fire':'boss')+n,x,y,right,.5,b.blink>.06)
+ if(mode==='win'||s==='break'){
+   sprite((phase===2?'fire':'boss')+5,x,y,right,.5,b.blink>.06)
  }else cel(id,i,x,y,right,b.blink>.067,air)
  if(phase===2&&s!=='break'&&mode!=='win'&&!quiet){
    for(let j=0;j<13;j++){
@@ -216,7 +215,7 @@ function bossDraw(){
      box(tx,y-air-40-u*84+sin(j)*16,2,2+j%4,j%2?gold:'#ff4d23')
    }
  }
- if(a&&['arc','rush','shot'].includes(k))blade(x,y-32,b.a,min(b.r,136),.29+.7*(1-b.rem/b.len),ember,!!(b.step%2))
+ if(mode==='play'&&a&&['arc','rush','shot'].includes(k))blade(x,y-32,b.a,min(b.r,136),.29+.7*(1-b.rem/b.len),ember,!!(b.step%2))
  if(s==='break')text((pad?'B':mobile?'EXEC.':'E')+'  ◆  EXECUTAR',clamp(x,62-wing,578+wing),max(61,y-107),11,gold)
 }
 

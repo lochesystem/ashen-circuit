@@ -86,7 +86,7 @@ function mainMenu(){
  })
  if(!mobile||pad)text(pad?'Direcional    A  Selecionar    Y  Controles':'Setas   Selecionar    ENTER   Confirmar',x,317,9,mist,uiFont)
  track('TWIN TAILS STUDIOS',x,344,9,2,brass,uiFont)
- text('0.5.5',619+edge,350,9,mist,'monospace','right')
+ text('0.5.6',619+edge,350,9,mist,'monospace','right')
  if(ac){
   const blocked=ac.state!=='running'
   action(569+edge,286,114,25,blocked?'enableAudio':'mute',blocked||mute?'ATIVAR SOM':'SILENCIAR',blocked)
@@ -177,10 +177,7 @@ function statusBars(){
  g.save();g.translate(-edge,0)
  shade(0,0,228,56,'#020711ed','#02071100')
  plate(30,7,171,37,'#050b17dc','#866445')
- g.save();g.beginPath();g.arc(30,26,20,0,TAU);g.clip()
- g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(art.eira,8,4,44,44);g.restore()
- ring(30,26,21,brass,2);ring(30,26,19,'#fff4ca90')
- gem(30,47,3,aqua)
+ novaRune(30,26,p.e>=100)
  track('EIRA',58,18,12,2,white,roman,'left')
  text(p.hp+' / 100',190,18,10,pale,'monospace','right')
  meter(57,22,134,8,p.hp/100,'#ff6452','#981c36',trailHP)
@@ -202,12 +199,15 @@ function statusBars(){
  if(b.state==='break')glow(320,347,25,'#ffca644f')
 }
 function interlude(){
+ g.save()
  const intro=mode==='intro'
+ g.globalAlpha=intro?beat(1.44,1.93)*(1-beat(2.84,introEnd)):beat(0,.3)*(1-beat(1.84,2.1))
  shade(-wing,0,cv.width,46,'#020413f5','#03081600',true)
  shade(-wing,248,cv.width,112,'#04061600','#020513',true)
  rule(320,289,190)
  track(intro?'VESPER':'A HERESIA',320,319,25,5,pale)
  track(intro?'O CARRASCO DIVINO':'FASE  II',320,340,10,2,intro?white:red,uiFont)
+ g.restore()
  if(intro)text('Pular  ›',599+edge,23,12,pale,uiFont)
 }
 function resultScreen(){
@@ -225,4 +225,45 @@ function resultScreen(){
  })
  action(320,265,222,32,'attack','TENTAR NOVAMENTE',true)
  action(320,305,138,26,'back','MENU')
+}
+
+// Carved four-point star, split into two inlaid blades around a crystal.
+function novaRune(x,y,lit){
+ const pulse=lit?(quiet?.8:.5+.5*sin(time*(novaInRange()?6:3))):0
+ g.save();g.translate(x,y)
+ if(lit)glow(0,0,30+5*pulse,'#148affeb')
+ const stone=g.createLinearGradient(-8,-18,9,17)
+ stone.addColorStop(0,lit?'#13508a':'#63616a')
+ stone.addColorStop(.5,lit?'#091c50':'#30323f')
+ stone.addColorStop(1,'#0a101d')
+ g.beginPath();g.arc(0,0,21,0,TAU);g.fillStyle=stone;g.fill()
+ g.save();g.clip()
+ for(let i=1;i<=155;i++){
+   const u=round(20*sin(i*155.3)),v=round(20*cos(i*10.38))
+   box(u,v,i%4+1,1,i%3?'#0204113a':'#ddd6bb25')
+ }
+ for(let j=0;j<4;j++){
+   g.rotate(PI/2)
+   shape([[-14,-16],[-9,-12],[-10,-9],[-5,-5],[-11,-9],[-11,-12]],'#080d1dcc')
+ }
+ g.restore()
+ ring(0,0,21,'#0a0912',3);ring(0,0,21,lit?'#91eeff':brass,1.5)
+ ring(0,0,18,lit?'#458dfb':'#16141c')
+ for(let j=0;j<4;j++){
+   g.rotate(PI/2);gem(0,-20,2,lit?white:brass,night)
+   shape([[6,-13],[11,-11],[13,-6],[10,-10]],lit?ice:'#9f9076')
+ }
+ if(lit){glow(0,0,19+6*pulse,'#008effdb');g.shadowColor='#00bdff';g.shadowBlur=4+5*pulse}
+ for(let j=0;j<2;j++){
+   g.rotate(PI)
+   const fork=[[0,-16],[5,-6],[14,0],[7,-1],[2,-5],[0,-10],[-2,-5],[-7,-1],[-14,0],[-5,-6]]
+   if(!lit){g.translate(0,j?1:-1);shape(fork,'#918979');g.translate(0,j?-1:1)}
+   shape(fork,lit?'#e1ffff':'#080f1b',lit?'#4ceaff':'#0b1019')
+ }
+ gem(0,0,4,lit?'#ffffff':'#101423',lit?'#4cffff':'#6b6861')
+ if(lit){
+  g.globalAlpha=.18+.45*pulse;glow(0,0,16,'#a9fbffdf')
+  for(let j=0;j<4;j++){g.rotate(PI/2);gem(0,20,2+pulse*2,white)}
+ }
+ g.restore()
 }

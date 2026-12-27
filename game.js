@@ -38,7 +38,7 @@ function sound(k,combo){
  }}
 // Touch activation is granted on pointerup. Gamepad polling may lack
 // browser activation, so the fullscreen control stays available in play.
-const root=document.getElementById('stage'),portrait=document.getElementById('portrait')
+const root=document.getElementById('stage')
 // Keep the original center and pixel density. The arena
 // surface grows equally on both sides and both canvases share its CSS size.
 let edge=0
@@ -48,9 +48,6 @@ function fitStage(){
  root.style.setProperty('--height',height+'px')
  fitCombat(max(0,round((width*360/height-640)/2)))
  edge=max(0,wing-18)
- // Resolve the portrait at screen resolution, independently of arena pixels.
- const sx=width/(640+2*wing),sy=height/360
- Object.assign(portrait.style,{left:(wing-edge+30)*sx+'px',top:(root.clientHeight-height)/2+26*sy+'px',width:37*sx+'px',height:37*sy+'px'})
  if(cv.width!==640+2*wing){
    cv.width=640+2*wing
    g.imageSmoothingEnabled=false
@@ -86,6 +83,7 @@ function command(k){
  if(!ready||!settings.hidden)return
  if(mode==='menu'&&['attack','train','eclipse','dash','pause','execute','parry','special','heavy'].includes(k)&&fullTouch===null)fullscreen()
  unlock()
+ if(mode==='dead'&&age<defeatEnd)return
  if(k==='settings'){openMix();return}
  if(k==='enableAudio'){mute=false;return}
  if(k==='mute'){mute=!mute;if(mute)stopCry();syncAudio();return}
@@ -211,7 +209,7 @@ function drawStride(i,x,y,flip){
 function heroDraw(){
  let {x,y,a,hit:h}=p,flip=cos(a)>0,up=sin(a)<-.61,down=sin(a)>.61,straight=abs(cos(a))<.32
  let frame=-1,i=up?straight?4:3:down?straight?0:1:2,run=false
- if(mode==='dead')i=15
+ if(mode==='dead'||mode==='intro')return eiraScene()
  else if(p.hurt)i=14
  else if(p.dash)i=13
  else if(p.guard<.30||p.reply||bursts.some(o=>o.type==='parry'&&o.age<.14))
@@ -331,10 +329,7 @@ function draw(){
  if(mode==='menu'||mode==='help'){
  mainMenu();return}
  g.save()
- let zoom=mode==='intro'?1+.13*max(0,1-age/2.6):p.inv>.69?1.06:1
- let sh=quiet?0:shake
- g.translate(320+(random()-.5)*sh,180+(random()-.5)*sh);g.scale(zoom,zoom);g.translate(-320,-180)
- if(mode==="intro")g.translate(0,13)
+ sceneCamera()
  drawHall()
  if(phase===2&&(mode!=='change'||age>.86)){box(-wing,0,cv.width,360,'#47001238');ring(320,188,183,'#ff542650',2,0,TAU,126);glow(320,185,212,'#ff321229')}
  for(let x of [165,241,400,475])glow(x,44,42+5*sin(time*12+x),'#ff86234e')
@@ -343,7 +338,7 @@ function draw(){
    const x=44-wing+(j+23/99)*pitch
    for(let pos of [x,640-x])glow(pos,44,42+5*sin(time*12+pos),'#ff86234e')
  }
- wakeFX();details(true);travelFX()
+ sceneEdges();wakeFX();details(true);travelFX()
  if(!quiet)for(let o of ghosts){g.globalAlpha=o.life*2;cel('stride',3,o.x,o.y,cos(o.a)>0)}g.globalAlpha=1
  
  shadow(b,b.state==='travel'&&b.kind==='fall'?42:54);shadow(p,19)
@@ -354,8 +349,9 @@ function draw(){
  if(parried)g.globalAlpha=.44+.56*parried.age/.25
  strikesFX()
  g.restore()
+ if(mode==='dead')fallShade()
  heroDraw()
- if(dist(p,b)<126&&p.y<b.y){ring(p.x,p.y,15,ice,1,0,TAU,6)}
+ if(mode==='play'&&dist(p,b)<126&&p.y<b.y){ring(p.x,p.y,15,ice,1,0,TAU,6)}
  for(let s of shots){
  missileFX(s)
  if(s.wave){ring(s.x,s.y,s.r,red,5);ring(s.x,s.y,s.r+4,gold)}
@@ -370,7 +366,11 @@ function draw(){
  if(mode==='play')hud()
  if(mode==='win'&&age<.53)glow(b.x,b.y-56,240*age,'#ffdfa6de')
  if(mode==='intro'||mode==='change')interlude()
- if((mode==='win'||mode==='dead')&&age>.53)resultScreen()
+ if(mode==='dead'){
+   g.save();g.globalAlpha=beat(1.86,defeatEnd)
+   box(-wing,0,cv.width,360,'#03051096');g.restore()
+ }
+ if(mode==='win'&&age>.53||mode==='dead'&&age>=defeatEnd)resultScreen()
 }
 let present;try{present=display(cv)}catch(err){console.warn(err)}
 prepareAudio()
@@ -387,11 +387,9 @@ function loop(now){
  acc+=min(.1,(now-last)/1000)*rate;last=now
  while(acc>=1/120){tick(1/120);acc-=1/120}
  syncAudio();draw()
- const showFace=mode==='play'&&!paused&&!execution&&!nova
- if(portrait.hidden===showFace)portrait.hidden=!showFace
  present?.(quiet?0:1);requestAnimationFrame(loop)
 }
 box(-wing,0,cv.width,360,'#070913');text('A S H E N    C I R C U I T',320,177,16,gold)
-Promise.all(['judgment','nova','recoil','rift','eira','corona','dawn','arena','vault','throw','duel','power','aura','slash','eclipse','parryFX','reflectFX','arcFX','flareFX','crashFX','cut','smite','stride','fence',...['hero','boss','fire','run'].flatMap(k=>Array.from({length:['boss','fire'].includes(k)?9:16},(_,i)=>k+i))].map(async id=>{
+Promise.all(['judgment','nova','recoil','rift','salute','heresy','corona','dawn','arena','vault','throw','duel','power','aura','slash','eclipse','parryFX','reflectFX','arcFX','flareFX','crashFX','cut','smite','stride','fence',...['hero','boss','fire','run'].flatMap(k=>Array.from({length:['boss','fire'].includes(k)?9:16},(_,i)=>k+i))].map(async id=>{
  let im=art[id]=new Image();im.src='art/'+id+(id==='dawn'?'.webp':'.png');await im.decode()
 })).then(()=>{palettes();ready=true;requestAnimationFrame(loop)})

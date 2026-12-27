@@ -1,6 +1,10 @@
-# Ashen Circuit • 0.5.5
+# Ashen Circuit • 0.5.6
 
 Uma batalha em pixel art contra Vesper, o Carrasco Divino. Twin Tails Studios.
+
+## Duelo
+
+A saudação inicial pode ser pulada por toque ou comando. Vesper muda de fase com 55% de vida. Na derrota, a cena em câmera lenta termina antes de habilitar a revanche. A revanche entra direto na luta.
 
 ## Lâmina do Juízo
 
@@ -8,7 +12,7 @@ Abra `?blade=1` e escolha Treinar lâmina para praticar o parry contra o projét
 
 ## Super Nova
 
-Com energia cheia e Vesper a até 185 pixels de distância, aperte **RB** no GameSir, **I** no teclado ou **Nova** na tela. A indicação muda de Nova carregada para Nova pronta ao entrar no alcance. Fora do raio ou durante o salto de Vesper, a energia é preservada.
+A runa de pedra da Eira acende em azul com a energia cheia e pulsa mais rápido quando o alvo entra no alcance. Com energia cheia e Vesper a até 185 pixels de distância, aperte **RB** no GameSir, **I** no teclado ou **Nova** na tela. A indicação muda de Nova carregada para Nova pronta ao entrar no alcance. Fora do raio ou durante o salto de Vesper, a energia é preservada.
 
 O tempo fica suspenso durante os seis cortes cruzados (55 cada) e a ruptura final (210), totalizando 540 de dano. Eira reaparece do outro lado se houver espaço. Os projéteis voltam a se mover no fim da cena. A mudança de fase e a vitória aguardam o último quadro. Para testar, abra `?nova=1` e escolha Ver Super Nova.
 
