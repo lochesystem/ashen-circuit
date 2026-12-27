@@ -116,6 +116,12 @@ function command(k){
 }
 const keys={KeyO:'settings',KeyJ:'attack',KeyK:'parry',KeyL:'heavy',KeyE:'execute',KeyI:'special',Space:'dash',Enter:'attack',Escape:'pause',KeyM:'mute',KeyF:'fx',KeyV:'eclipse',KeyT:'train',KeyN:'next',KeyH:'help'}
 onkeydown=e=>{if(e.repeat||!settings.hidden||settings.contains(e.target))return
+ if(studio.active){
+  if(['Enter','NumpadEnter','Space','Escape','KeyJ'].includes(e.code)){
+   e.preventDefault();finishStudio()
+  }else if(e.code==='KeyG')fullscreen(true)
+  return
+ }
  if(panelKey(e))return
  if(e.code==='KeyG'){e.preventDefault();fullscreen(true);return}pressed[e.code]=true;const k=keys[e.code];if(k){e.preventDefault();held[k]=true;command(k)}}
 onkeyup=e=>{pressed[e.code]=false;held[keys[e.code]]=false}
@@ -126,6 +132,10 @@ cv.addEventListener("touchstart",e=>{if(!settings.hidden&&e.cancelable)e.prevent
 cv.onpointerdown=e=>{
  e.preventDefault()
  cv.setPointerCapture(e.pointerId);const pos=xy(e)
+ if(studio.active){
+  if(studio.soundPrompt&&pos.x<109-edge&&pos.y>310){unlock();return}
+  finishStudio();return
+ }
  let btn=buttons.find(q=>q.w?abs(q.x-pos.x)<=q.w/2&&abs(q.y-pos.y)<=q.h/2:dist(q,pos)<=q.r)
  if(btn?.k==='screen'){
    if(e.pointerType==='mouse')fullscreen(true)
@@ -145,7 +155,7 @@ cv.onpointerdown=e=>{
  else command('attack')
 }
 cv.onpointermove=e=>{
- if(activePanel()&&e.pointerType==='mouse'){
+ if(!studio.active&&activePanel()&&e.pointerType==='mouse'){
   const pos=xy(e),item=buttons.find(q=>abs(q.x-pos.x)<=q.w/2&&abs(q.y-pos.y)<=q.h/2)
   if(item)selectAction(item.k)
  }
@@ -386,6 +396,7 @@ function draw(){
 }
 let present;try{present=display(cv)}catch(err){console.warn(err)}
 prepareAudio()
+if(studio.active&&ac)loadClip('twintails',studio.clip)
 for(const event of ['keydown','pointerdown','pointerup','touchend']){
  window.addEventListener(event,unlock,{capture:true,passive:true})
 }
@@ -395,13 +406,50 @@ document.addEventListener('visibilitychange',()=>{
 })
 let last=performance.now(),acc=0
 function loop(now){
- inputs()
- acc+=min(.1,(now-last)/1000)*rate;last=now
+ const elapsed=clamp((now-last)/1000,0,.1)
+ last=now
+ if(studio.active){
+  studioInput()
+  if(!document.hidden)studio.age+=elapsed
+  if(studio.age>=5)finishStudio()
+  if(studio.active){
+   studioAudio()
+   studioDraw(studio.age)
+   present?.(0);requestAnimationFrame(loop);return
+  }
+  // Never pass the input that skipped the ident to the first menu item.
+ }else if(ready)inputs()
+ if(!ready){
+  box(-wing,0,cv.width,360,'#030406')
+  text('C A R R E G A N D O',320,180,11,'#b7bac2')
+  present?.(0);requestAnimationFrame(loop);return
+ }
+ acc+=elapsed*rate
  while(acc>=1/120){tick(1/120);acc-=1/120}
  syncAudio();draw()
+ if(studio.fade>0){
+  studio.fade=max(0,studio.fade-elapsed)
+  g.save();g.globalAlpha=studio.fade/.35;box(-wing,0,cv.width,360,'#030406');g.restore()
+ }
  present?.(quiet?0:1);requestAnimationFrame(loop)
 }
-box(-wing,0,cv.width,360,'#070913');text('A S H E N    C I R C U I T',320,177,16,gold)
-Promise.all(['judgment','nova','recoil','rift','salute','heresy','challenge','taunt','corona','dawn','choir','arena','vault','throw','duel','power','aura','slash','eclipse','parryFX','reflectFX','arcFX','flareFX','crashFX','cut','smite','stride','fence',...['hero','boss','fire','run'].flatMap(k=>Array.from({length:['boss','fire'].includes(k)?9:16},(_,i)=>k+i))].map(async id=>{
- let im=art[id]=new Image();im.src='art/'+id+(id==='dawn'||id==='choir'?'.webp':'.png');await im.decode()
-})).then(()=>{palettes();titleLayers();ready=true;requestAnimationFrame(loop)})
+box(-wing,0,cv.width,360,'#030406');if(!studio.active)text('A S H E N    C I R C U I T',320,177,16,gold)
+async function loadArt(id){
+ const im=art[id]=new Image()
+ im.src='art/'+id+(id==='dawn'||id==='choir'?'.webp':'.png')
+ await im.decode()
+}
+// The ident has no dependency on the arena or sprite banks. Schedule a
+// single render loop, even when the first tap skips during the download.
+async function boot(){
+ if(studio.active){
+  try{await loadArt('twintails')}catch{finishStudio()}
+ }
+ last=performance.now()
+ requestAnimationFrame(loop)
+ await Promise.all(['judgment','nova','recoil','rift','salute','heresy','challenge','taunt','corona','dawn','choir','arena','vault','throw','duel','power','aura','slash','eclipse','parryFX','reflectFX','arcFX','flareFX','crashFX','cut','smite','stride','fence',...['hero','boss','fire','run'].flatMap(k=>Array.from({length:['boss','fire'].includes(k)?9:16},(_,i)=>k+i))].map(loadArt))
+ palettes()
+ titleLayers()
+ ready=true
+}
+boot()

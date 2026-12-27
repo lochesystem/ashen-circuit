@@ -1,8 +1,10 @@
-# Ashen Circuit • 0.5.9
+# Ashen Circuit • 0.6.0
 
 Uma batalha em pixel art contra Vesper, o Carrasco Divino. Twin Tails Studios.
 
 ## Menus
+
+A abertura monocromática Twin Tails toca uma vez ao carregar a página. Use toque, Enter, Espaço, Esc ou A no controle para pular. O som da vinheta segue o volume de efeitos. Para abrir direto no menu, use `?skip=1`.
 
 O eclipse, o vento e as brasas no menu respeitam a preferência de movimento reduzido do sistema e o modo de efeitos mínimos da pausa.
 
