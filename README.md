@@ -1,6 +1,10 @@
-# Ashen Circuit • 0.3.0
+# Ashen Circuit • 0.4.0
 
 Uma batalha em pixel art contra Vesper, o Carrasco Divino. Twin Tails Studios.
+
+## Interface e voz de Vesper
+
+Use as setas e Enter ou o direcional e A para escolher uma opção. Em Controles, toque em Rugido ou Grito para ouvir Vesper. No GameSir use LB e RB. No teclado use K e I. O grito acompanha a Guilhotina, com intervalo mínimo de 10 segundos entre repetições. O rugido acompanha a mudança para a segunda fase. A música baixa durante as falas.
 
 ## Execução sincronizada
 
@@ -28,7 +32,7 @@ No menu, toque em Treinar Eclipse ou pressione V. A transformação usa 16 poses
 
 ## Jogar
 
-Abra index.html em um navegador moderno. Para servir por HTTP, execute `python -m http.server 8000` na raiz e visite http://localhost:8000. Não há dependências de produção nem etapa de build.
+Para carregar as vozes pelo navegador, use HTTP. Para rodar localmente, execute `python -m http.server 8000` na raiz e visite http://localhost:8000. Não há dependências de produção nem etapa de build.
 
 | Ação | Teclado | GameSir (modo Xbox) |
 |---|---|---|

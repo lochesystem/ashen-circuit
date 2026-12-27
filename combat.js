@@ -275,6 +275,7 @@ function ai(dt){
    }
  }else if(b.state==='wind'){
    // Hold the planted position until the actual strike or takeoff.
+   if(b.id===1&&b.rem<=.44&&b.rem+dt>.44)sound('die')
    if(b.kind==='fall'&&b.rem<=.54){
      b.from={x:b.x,y:b.y};b.to={...b.target}
      burst('dust',b.x,b.y,b.a+PI,35);sound('dash');bossState('travel',.54);return
@@ -367,7 +368,7 @@ function tick(dt){
  fx=fx.filter(f=>f.life>0);echo=echo.filter(f=>(f.life-=dt)>0)
  if(mode==='intro'){p.walk=age<1.1?1:0;p.stride=min(55,age*50);p.a=dir(p,b);p.faceRight=true;p.x=170+55*min(1,age/1.1)}
  if(mode==='intro'&&age>2.6){mode='play';age=0}
- if(mode==='change'){if(age-dt<.88&&age>=.88){impact(74,'#ff572e',b.x,b.y-64,.1);sound('boom');music.currentTime=32}
+ if(mode==='change'){if(age-dt<.48&&age>=.48)sound('roar');if(age-dt<.88&&age>=.88){impact(74,'#ff572e',b.x,b.y-64,.1);sound('boom');music.currentTime=32}
  if(age>2.1){mode='play';age=0;p.guard=9;p.inv=.4}}
  if(mode!=='play')return
  if(execution){advanceExecution(dt);return}
