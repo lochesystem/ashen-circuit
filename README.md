@@ -1,6 +1,12 @@
-# Ashen Circuit • 0.5.2
+# Ashen Circuit • 0.5.3
 
 Uma batalha em pixel art contra Vesper, o Carrasco Divino. Twin Tails Studios.
+
+## Super Nova
+
+Com energia cheia e Vesper a até 185 pixels de distância, aperte **RB** no GameSir, **I** no teclado ou **Nova** na tela. A indicação muda de Nova carregada para Nova pronta ao entrar no alcance. Fora do raio ou durante o salto de Vesper, a energia é preservada.
+
+O tempo fica suspenso durante os seis cortes cruzados (55 cada) e a ruptura final (210), totalizando 540 de dano. Eira reaparece do outro lado se houver espaço. Os projéteis voltam a se mover no fim da cena. A mudança de fase e a vitória aguardam o último quadro. Para testar, abra `?nova=1` e escolha Ver Super Nova.
 
 ## Configurações
 

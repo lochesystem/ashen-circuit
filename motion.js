@@ -92,6 +92,8 @@ function details(ground){
 }
 // Per-frame hip offsets in atlas pixels relative to the bottom centre.
 const anchors={
+ nova:[-6,-6,-4,-3,0,-6,-5,-1,1,-3,1,-1,3,-2,0,1],
+ recoil:[-7,-5,-4,-5,-7,-8,-8,-7,-9,-5,-6,-4,-7,-6,-6,-6],
  throw:[-10,-10,-9,-8,-9,-8,-9,-9,-9,-9,-10,-11,-7,8,4,-7],
  vault:[-2,-2,-1,0,0,0,0,0,0,0,0,0,0,0,0,0],
  duel:[-5,-1,-1,-2,2,8,11,11,-5,9,6,-2,-2,-2,4,6],
@@ -123,7 +125,7 @@ function drawSwordCel(id,i,sx,sy,dx){
  g.drawImage(source,sx,sy+cut+hair,112,crown-hair,left,10-crown,width,crown-10)
 }
 function cel(id,i,x,y,right,bright=false,air=0){
- let sword=id==='duel'||id==='power',hero=sword||id==='vault',small=id==='fence'||hero,w=hero?112:small?96:208,h=hero?96:small?80:192
+ let sword=id==='duel'||id==='power',hero=sword||id==='vault'||id==='nova',small=id==='fence'||hero,w=hero?112:small?96:208,h=hero?96:small?80:192
  g.save();g.translate(round(x),round(y-air));if(right)g.scale(-1,1)
  if(!quiet&&bright)g.filter='brightness(1.75)'
  let sx=(i%4)*w,sy=floor(i/4)*h,dx=-w/2-anchors[id][i]

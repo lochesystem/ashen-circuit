@@ -106,6 +106,7 @@ function stopCry(){
  src.stop(ac.currentTime+.04)
 }
 function cry(id,demo=false){
+ if(id==="groan"&&speaker?.id==="groan")return
  if(!ac||ac.state!=='running'||mute||(paused&&!demo))return
  const now=ac.currentTime
  let priority=2
@@ -144,4 +145,35 @@ function cry(id,demo=false){
  src.onended=()=>{if(src===speaker?.src){speaker=null;preview=null}}
  if(cue)src.start(now,cue[0]*2,cue[1])
  else src.start(now,0,id==='die'?1.72:2.38)
+}
+// Pan each cut in the same direction as Eira. One short noise buffer
+// is reused so the sequence never draws from the combat randomizer.
+let novaAir
+function novaSweep(i){
+ if(!novaAir){
+  novaAir=ac.createBuffer(1,round(ac.sampleRate*.21),ac.sampleRate)
+  const data=novaAir.getChannelData(0)
+  let seed=381
+  for(let k=0;k<data.length;k++){
+   seed=seed*16807%2147483647
+   data[k]=seed/1073741824-1
+  }
+ }
+ const now=ac.currentTime,src=ac.createBufferSource(),eq=ac.createBiquadFilter(),amp=ac.createGain()
+ const sign=novaPaths[i][1]*nova.side
+ const pan=ac.createStereoPanner?.()
+ src.buffer=novaAir
+ eq.type='bandpass';eq.Q.value=1.6
+ eq.frequency.setValueAtTime(6800+300*i,now)
+ eq.frequency.exponentialRampToValueAtTime(450+i*90,now+.14)
+ amp.gain.setValueAtTime(0,now)
+ amp.gain.linearRampToValueAtTime(.62,now+.009)
+ amp.gain.exponentialRampToValueAtTime(.001,now+.18)
+ src.connect(eq).connect(amp)
+ if(pan){
+  pan.pan.setValueAtTime(-sign*.45,now)
+  pan.pan.linearRampToValueAtTime(sign*.82,now+.10)
+  amp.connect(pan).connect(buses.effects)
+ }else amp.connect(buses.effects)
+ src.start()
 }

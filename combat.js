@@ -8,6 +8,7 @@ function fitCombat(extra){
  wing=extra
  if(!p||!b)return
  move(p,0,0);move(b,0,0)
+ if(nova)nova.side=novaSide()
  for(const point of [b.origin,b.from,b.to])if(point)point.x=clamp(point.x,49-wing,591+wing)
  if(b.target)b.target.x=clamp(b.target.x,31-wing,609+wing)
 }
@@ -24,11 +25,11 @@ const moves=[
  ['Procissão','rush',.86,252,.73,.7],['Ruptura','wave',.8,350],['Eclipse','eclipse',1.38,640]]
 const cfg={dodgeWindow:.08,focusTime:.4,focusRate:.35,charge:.65,perfect:.085,guard:.18,miss:.38,dash:.16,cd:.45,life:5400}
 let p,b,mode='menu',phase,t,age=0,freeze,shake,flash,stats,fx=[],shots=[],echo=[],training=flag('training'),chosen=0,queue=[],recent=[],lastHit='',labelTime=0,paused=false,returnMode
-let casts=[],focus=0,execution=null
+let casts=[],focus=0,execution=null,nova=null
 let bursts=[],ghosts=[]
 let ax=0,ay=0,held={},time=0,rate=flag('slow')?.45:1,debug=flag('debug'),boxes=flag('hitbox'),quiet=false
 function start(skip=false){
- execution=null
+ execution=nova=null
  phase=Q.get('phase')==='2'||training&&chosen>=7?2:1
  focus=0
  p={evade:null,riposte:0,x:225,y:258,hp:100,e:0,a:-1.57,walk:0,stride:0,runRow:0,faceRight:false,cd:0,dash:0,inv:0,guard:9,reply:0,combo:0,chain:0,hurt:0,charge:0}
@@ -45,7 +46,7 @@ function act(k){
  if(mode==='intro'){mode='play';p.x=225;p.walk=0;age=0;return}
  if(mode==='win'||mode==='dead'){if(age>.5)start(true);return}
  if(k==='pause'){paused=!paused;return}
- if(paused||mode!=='play'||execution)return
+ if(paused||mode!=='play'||execution||nova)return
  queue.push({k,ttl:.145})
 }
 function impact(n,color,x,y,d=.04){
@@ -148,7 +149,7 @@ function player(dt){
  else if(k==='execute'&&b.state==='break'&&dist(p,b)<128){
    beginExecution();return
  }
- else if(k==='special'&&p.e>=100){p.charge=0;p.e=0;p.inv=.55;burst('nova',p.x,p.y-24,p.a,185);impact(52,'#31faff',p.x,p.y-22,.08);sound('perfect');say('SUPER NOVA');damage(165,23)}
+ else if(k==='special'&&p.e>=100){item.ttl=0;beginNova();return}
  else if(k==='heavy'){p.charge=.001;p.a=dir(p,b);p.riposte=p.reply=0;p.hit=null}
  else if(k==='attack'&&(!h||h.age>=h.total*.78)){
  const i=p.combo,c=p.reply>0||p.riposte>0
@@ -355,8 +356,55 @@ function advanceExecution(dt){
  bossState('wait',.56)
  damage(0,0)
 }
+// During Nova only its own clock advances. Preserve projectiles, cooldowns
+// and any existing posture break until Eira touches down.
+const novaRadius=185
+const novaTimes=[.56,.81,1.03,1.22,1.39,1.55,1.96]
+const novaDamage=[55,55,55,55,55,55,210]
+function novaInRange(){
+ return dist(p,b)<=novaRadius&&!(b.state==='travel'&&b.kind==='fall')
+}
+function novaSide(){
+ const side=p.x<=b.x?1:-1
+ return b.x+side*102<31-wing||b.x+side*102>609+wing?-side:side
+}
+function beginNova(){
+ if(!novaInRange()){
+  say(dist(p,b)>novaRadius?'APROXIME-SE':'AGUARDE O POUSO')
+  return
+ }
+ nova={age:0,hits:0,side:novaSide(),right:p.x>b.x}
+ p.e=p.charge=p.reply=p.riposte=p.walk=p.combo=p.chain=0
+ p.hit=p.evade=null;p.guard=9;p.a=dir(p,b)
+ queue=[];focus=labelTime=shake=flash=0
+ sound('evade')
+}
+function advanceNova(dt){
+ const n=nova,prev=n.age
+ n.age+=dt
+ if(prev<.38&&n.age>=.38)sound('dash')
+ const i=n.hits
+ if(i<novaTimes.length&&n.age>=novaTimes[i]){
+  n.hits++;stats.hits++
+  b.hp=max(training?1:0,b.hp-novaDamage[i])
+  if(i===6){sound('boom');sound('perfect');sound('groan')}
+  else{
+   sound('rift'+i);if(i%2===0)sound('cut')
+   if(i===0||i===4)sound('pain')
+  }
+ }
+ if(n.age<2.58)return
+ p.x=clamp(b.x+102*n.side,31-wing,609+wing)
+ p.y=clamp(b.y+14,95,313);p.a=dir(p,b);p.inv=max(.38,p.inv)
+ b.a=dir(b,p);b.repel=0;b.blink=0
+ if(b.state!=='break')bossState('wait',.58)
+ nova=null;casts=[];ghosts=[];echo=[];bursts=[];fx=[]
+ say('SUPER NOVA')
+ damage(0,45)
+}
 function tick(dt){
  if(paused)return
+ if(nova&&mode==='play'){advanceNova(dt);return}
  if(mode!=='play')focus=0
  if(focus>0){
    const slow=min(dt,focus)
@@ -377,7 +425,7 @@ function tick(dt){
  if(mode!=='play')return
  if(execution){advanceExecution(dt);return}
  t+=dt;player(dt);queue=queue.filter(i=>(i.ttl-=dt)>0)
- if(mode!=='play'||execution)return
+ if(mode!=='play'||execution||nova)return
  if(b.state!=='travel'&&dist(p,b)<40&&!p.dash)move(p,dir(b,p),(40-dist(p,b))*.45)
  ai(dt)
  for(let s of shots){s.life-=dt

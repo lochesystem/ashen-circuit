@@ -3,6 +3,7 @@ const cv=document.querySelector('canvas'),g=cv.getContext('2d',{alpha:false}),go
 g.imageSmoothingEnabled=false
 let mute=false,ready=false,mobile=matchMedia('(pointer:coarse)').matches,pad=false,joystick=null,ids={},pressed={},buttons=[],lastPad=[],noShake=false
 function sound(k){
+ if(ac&&!mute&&k.startsWith('rift')){novaSweep(Number(k[4]));return}
  if(!ac||mute)return
  if(voiceFiles.includes(k)||Object.hasOwn(cues,k)||k==='pain'||k.startsWith('stab')){cry(k);return}
  if(k==='evade'){
@@ -95,11 +96,15 @@ function command(k){
    return
  }
  if(k==='fx'){quiet=!quiet;return}
- if(execution&&mode==='play'&&['train','next'].includes(k))return
+ if((execution||nova)&&mode==='play'&&['train','next'].includes(k))return
  if(k==='eclipse'&&mode==='menu'){training=true;chosen=12;start(true);return}
  if(k==='train'){training=!training;start(true);return}
- if(k==='back'){if(speaker)stopCry();focusItem=0;execution=null;paused=false;mode='menu';training=false;return}
+ if(k==='back'){if(speaker)stopCry();focusItem=0;execution=nova=null;paused=false;mode='menu';training=false;return}
  if(k==='next'&&training&&mode==='play'&&!paused){chosen=(chosen+1)%moves.length;start(true);return}
+ if(mode==='menu'&&flag('nova')&&(k==='attack'||k==='dash')){
+   training=true;chosen=0;start(true);p.x=238;p.y=248;b.x=380;b.y=224
+   p.e=100;wind(0);act('special');return
+ }
  if(mode==='menu'&&flag('execute')&&(k==='attack'||k==='dash')){
    training=true;chosen=0;start(true);b.x=370;b.y=239;p.x=270;p.y=250
    bossState('break',3);beginExecution();return
@@ -248,7 +253,7 @@ function hud(){
  button(edge+523,288,28,'parry','PARRY',p.guard>=.38)
  button(edge+563,331,20,'dash','DASH',!p.cd)
  button(edge+602,216,21,'heavy',p.charge>=cfg.charge?'SOLTE':'FORTE')
- button(edge+544,226,21,'special','NOVA',p.e===100)
+ button(edge+544,226,21,'special','NOVA',p.e===100&&novaInRange())
  if(b.state==='break')button(edge+465,247,24,'execute','EXEC.')
  }
 
@@ -311,8 +316,9 @@ function drawEchoes(){
 }
 function draw(){
  buttons=[]
- if(execution&&mode==='play'){
-   executionDraw()
+ if((execution||nova)&&mode==='play'){
+   if(nova)novaDraw()
+   else executionDraw()
    if(paused){controls(true);fullscreenUI()}
    else icon(edge+614,'pause')
    return
@@ -376,11 +382,11 @@ function loop(now){
  acc+=min(.1,(now-last)/1000)*rate;last=now
  while(acc>=1/120){tick(1/120);acc-=1/120}
  syncAudio();draw()
- const showFace=mode==='play'&&!paused&&!execution
+ const showFace=mode==='play'&&!paused&&!execution&&!nova
  if(portrait.hidden===showFace)portrait.hidden=!showFace
  present?.(quiet?0:1);requestAnimationFrame(loop)
 }
 box(-wing,0,cv.width,360,'#070913');text('A S H E N    C I R C U I T',320,177,16,gold)
-Promise.all(['eira','corona','dawn','arena','vault','throw','duel','power','aura','slash','eclipse','parryFX','reflectFX','arcFX','flareFX','crashFX','cut','smite','stride','fence',...['hero','boss','fire','run'].flatMap(k=>Array.from({length:['boss','fire'].includes(k)?9:16},(_,i)=>k+i))].map(async id=>{
+Promise.all(['nova','recoil','rift','eira','corona','dawn','arena','vault','throw','duel','power','aura','slash','eclipse','parryFX','reflectFX','arcFX','flareFX','crashFX','cut','smite','stride','fence',...['hero','boss','fire','run'].flatMap(k=>Array.from({length:['boss','fire'].includes(k)?9:16},(_,i)=>k+i))].map(async id=>{
  let im=art[id]=new Image();im.src='art/'+id+(id==='dawn'?'.webp':'.png');await im.decode()
 })).then(()=>{palettes();ready=true;requestAnimationFrame(loop)})

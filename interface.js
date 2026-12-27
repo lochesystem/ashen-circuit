@@ -73,7 +73,7 @@ function mainMenu(){
  track('ASHEN',x,101,62,2,pale)
  track('CIRCUIT',x+5,133,25,10,white)
  rule(x,149,108)
- const labels=[flag('execute')?'VER EXECUÇÃO':'INICIAR DUELO','TREINAMENTO','TREINAR ECLIPSE','CONTROLES','CONFIGURAÇÕES']
+ const labels=[flag('nova')?'VER SUPER NOVA':flag('execute')?'VER EXECUÇÃO':'INICIAR DUELO','TREINAMENTO','TREINAR ECLIPSE','CONTROLES','CONFIGURAÇÕES']
  labels.forEach((s,i)=>{
   const y=174+i*31,sel=i===focusItem
   if(sel){
@@ -86,7 +86,7 @@ function mainMenu(){
  })
  if(!mobile||pad)text(pad?'Direcional    A  Selecionar    Y  Controles':'Setas   Selecionar    ENTER   Confirmar',x,317,9,mist,uiFont)
  track('TWIN TAILS STUDIOS',x,344,9,2,brass,uiFont)
- text('0.5.2',619+edge,350,9,mist,'monospace','right')
+ text('0.5.3',619+edge,350,9,mist,'monospace','right')
  if(ac){
   const blocked=ac.state!=='running'
   action(569+edge,286,114,25,blocked?'enableAudio':'mute',blocked||mute?'ATIVAR SOM':'SILENCIAR',blocked)
@@ -101,7 +101,7 @@ function controls(pausing){
  rule(320,76,186)
  const rows=[
  ['LS','WASD','Mover Eira'],['X','J','Atacar ou revidar'],['Y','L','Carregar e soltar no brilho'],['A','ESPAÇO','Esquivar'],['LB','K','Aparar no contato'],
- ['RB','I','Nova com energia cheia'],['B','E','Executar após a quebra'],['START','ESC','Pausar ou voltar'],['SELECT','N','Próximo golpe no treino'],['LT  RT','—','Sem ação no duelo']]
+ ['RB','I','Nova cheia e em alcance'],['B','E','Executar após a quebra'],['START','ESC','Pausar ou voltar'],['SELECT','N','Próximo golpe no treino'],['LT  RT','—','Sem ação no duelo']]
  rows.forEach(([key,kb,name],i)=>{
   const x=i<5?60:329,y=118+i%5*24
   if(i%5===0){
@@ -185,7 +185,7 @@ function statusBars(){
  text(p.hp+' / 100',190,18,10,pale,'monospace','right')
  meter(57,22,134,8,p.hp/100,'#ff6452','#981c36',trailHP)
  meter(57,35,134,4,p.e/100,aqua,'#079caf')
- if(p.e>=100)track('NOVA PRONTA',123,56,10,1,aqua,uiFont)
+ if(p.e>=100)track(novaInRange()?'NOVA PRONTA':'NOVA CARREGADA',123,56,10,1,novaInRange()?aqua:pale,uiFont)
  g.restore()
  const w=mobile&&!pad?224:352,x=320-w/2
  shade(x-32,309,w+64,51,'#02051000','#020510dc',true)
