@@ -39,7 +39,8 @@ function sun(x,y,r,c=gold){
  gem(x,y,2,c)
 }
 function action(x,y,w,h,k,s,on=false,key=''){
- const c=on?pale:'#8a785f'
+ if(panel&&panel!=='menu')on=k===selection
+ const c=on?aqua:'#8a785f'
  plate(x-w/2,y-h/2,w,h,on?'#113642ed':'#091221dc',c)
  if(on){
   shade(x-w/2+4,y-h/2+1,w-8,h-2,'#61fffc24','#099da60a',true)
@@ -49,9 +50,6 @@ function action(x,y,w,h,k,s,on=false,key=''){
  if(key)text(key,x+w/2-24,y+3,9,on?aqua:brass)
  buttons.push({x,y,w,h,k})
 }
-let focusItem=0
-const options=['attack','train','eclipse','help','settings']
-function navigate(step){focusItem=(focusItem+step+options.length)%options.length}
 function drawTitle(){
  const dx=Math.min(wing,84),w=640+dx,h=round(w*9/16),x=wing-dx
  box(-wing,0,cv.width,360,'#040918')
@@ -75,7 +73,7 @@ function mainMenu(){
  rule(x,149,108)
  const labels=[flag('blade')?'TREINAR LÂMINA':flag('nova')?'VER SUPER NOVA':flag('execute')?'VER EXECUÇÃO':'INICIAR DUELO','TREINAMENTO','TREINAR ECLIPSE','CONTROLES','CONFIGURAÇÕES']
  labels.forEach((s,i)=>{
-  const y=174+i*31,sel=i===focusItem
+  const y=174+i*31,sel=selection===options[i]
   if(sel){
    plate(x-101,y-15,202,30,'#102e3af5',brass,7)
    shade(x-95,y-14,190,28,'#5febff18','#2da7b000',true)
@@ -84,12 +82,12 @@ function mainMenu(){
   track(s,x,y+4,12,1.1,sel?white:mist,uiFont)
   buttons.push({x,y,w:206,h:30,k:options[i]})
  })
- if(!mobile||pad)text(pad?'Direcional    A  Selecionar    Y  Controles':'Setas   Selecionar    ENTER   Confirmar',x,317,9,mist,uiFont)
+ if(!mobile||pad)text(pad?'LS / Direcional    A  Confirmar    Y  Controles':'Setas ou WASD    Enter  Confirmar',x,317,9,mist,uiFont)
  track('TWIN TAILS STUDIOS',x,344,9,2,brass,uiFont)
- text('0.5.6',619+edge,350,9,mist,'monospace','right')
+ text('0.5.7',619+edge,350,9,mist,'monospace','right')
  if(ac){
   const blocked=ac.state!=='running'
-  action(569+edge,286,114,25,blocked?'enableAudio':'mute',blocked||mute?'ATIVAR SOM':'SILENCIAR',blocked)
+  action(569+edge,286,114,25,blocked?'enableAudio':'mute',blocked||mute?'ATIVAR SOM':'SILENCIAR',selection==='audio')
  }
  fullscreenUI()
 }
@@ -113,7 +111,7 @@ function controls(pausing){
   text(name,x+109,y,11,white,uiFont,'left')
   box(x,y+8,248,1,'#263041')
  })
- text('GameSir em modo Xbox     •     LS = analógico esquerdo     •     G = tela cheia',320,239,10,mist,uiFont)
+ text(pad?'Escolher com o direcional     •     A  Confirmar     •     B  Voltar     •     LS = analógico esquerdo':'Setas para escolher     •     Enter  Confirmar     •     Esc  Voltar     •     G  Tela cheia',320,239,10,aqua,uiFont)
  text('Apare ou esquive no último instante e revide. Quebre a postura dourada para executar.',320,260,11,pale,uiFont)
  if(pausing){
   action(128,296,124,30,'settings','AJUSTES',false,pad?'Y':'O')
@@ -151,7 +149,7 @@ function icon(x,k){
 function fullscreenUI(){
  if(mode==='menu'||paused){
   const x=569+edge,y=paused?18:321
-  plate(x-57,y-12,114,24,'#080c19cf','#947754')
+  plate(x-57,y-12,114,24,selection==='screen'?'#164953':'#080c19cf',selection==='screen'?aqua:'#947754')
   text(full()?'Sair da tela cheia':'Tela cheia',x+9,y+4,11,pale,uiFont)
   for(const dx of [-1,1])for(const dy of [-1,1]){
    const u=x-41+dx*6,v=y+dy*5
@@ -223,6 +221,7 @@ function resultScreen(){
   text(name,x,y,11,mist,uiFont,'left');text(String(v),x+166,y,12,c,'monospace','right')
   box(x,y+7,166,1,'#263340')
  })
+ text(pad?'Direcional     •     A  Confirmar     •     B  Menu':'Setas     •     Enter  Confirmar     •     Esc  Menu',320,241,10,aqua,uiFont)
  action(320,265,222,32,'attack','TENTAR NOVAMENTE',true)
  action(320,305,138,26,'back','MENU')
 }

@@ -65,7 +65,7 @@ mixButtons[2].onclick=()=>selectMixAndTest()
 mixButtons[3].onclick=closeMix
 function selectMixAndTest(){selectMix(3);sampleMix()}
 settings.onkeydown=e=>{
- const i=selectedMix,k=e.key
+ const i=selectedMix,k=({KeyW:'ArrowUp',KeyS:'ArrowDown',KeyA:'ArrowLeft',KeyD:'ArrowRight'})[e.code]||e.key
  if(k==='Escape'){closeMix()}
  else if(k==='ArrowUp'||k==='ArrowDown')selectMix(i+(k==='ArrowUp'?-1:1))
  else if(k==='Tab')selectMix(i+(e.shiftKey?-1:1))
@@ -77,8 +77,7 @@ settings.onkeydown=e=>{
  else return
  e.preventDefault();e.stopPropagation()
 }
-function mixPad(gp,nav){
- const dx=gp.buttons[14]?.pressed?-1:gp.buttons[15]?.pressed?1:abs(gp.axes[0])>.6?Math.sign(gp.axes[0]):0
+function mixPad(gp,nav,dx){
  const token=nav?'v'+nav:dx?'h'+dx:''
  const now=performance.now()
  if(token&&(token!==heldMix||now>=repeatMix)){
@@ -93,5 +92,5 @@ function mixPad(gp,nav){
  if(down(1)||down(9))closeMix()
  else if(down(0))selectedMix<4?sampleMix():choices[selectedMix].click()
  else if(down(2))selectMixAndTest()
- lastPad=Array.from(gp.buttons,b=>b.pressed)
+
 }

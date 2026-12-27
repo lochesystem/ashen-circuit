@@ -83,7 +83,7 @@ function command(k){
  if(!ready||!settings.hidden)return
  if(mode==='menu'&&['attack','train','eclipse','dash','pause','execute','parry','special','heavy'].includes(k)&&fullTouch===null)fullscreen()
  unlock()
- if(mode==='dead'&&age<defeatEnd)return
+ if(mode==='dead'&&age<defeatEnd||mode==='win'&&age<=.53)return
  if(k==='settings'){openMix();return}
  if(k==='enableAudio'){mute=false;return}
  if(k==='mute'){mute=!mute;if(mute)stopCry();syncAudio();return}
@@ -98,7 +98,7 @@ function command(k){
  if((execution||nova)&&mode==='play'&&['train','next'].includes(k))return
  if(k==='eclipse'&&mode==='menu'){training=true;chosen=12;start(true);return}
  if(k==='train'){training=!training;start(true);return}
- if(k==='back'){if(speaker)stopCry();focusItem=0;execution=nova=null;paused=false;mode='menu';training=false;return}
+ if(k==='back'){if(speaker)stopCry();if(mode!=='help')homeSelection='attack';execution=nova=null;paused=false;mode='menu';training=false;return}
  if(k==='next'&&training&&mode==='play'&&!paused){chosen=(chosen+1)%moves.length;start(true);return}
  if(mode==='menu'&&flag('blade')&&(k==='attack'||k==='dash')){
    training=true;chosen=5;start(true);p.x=161;p.y=233;b.x=479;b.y=210
@@ -116,8 +116,7 @@ function command(k){
 }
 const keys={KeyO:'settings',KeyJ:'attack',KeyK:'parry',KeyL:'heavy',KeyE:'execute',KeyI:'special',Space:'dash',Enter:'attack',Escape:'pause',KeyM:'mute',KeyF:'fx',KeyV:'eclipse',KeyT:'train',KeyN:'next',KeyH:'help'}
 onkeydown=e=>{if(e.repeat||!settings.hidden||settings.contains(e.target))return
- if(mode==='menu'&&['ArrowUp','ArrowDown'].includes(e.code)){e.preventDefault();navigate(e.code==='ArrowUp'?-1:1);return}
- if(mode==='menu'&&e.code==='Enter'){command(options[focusItem]);return}
+ if(panelKey(e))return
  if(e.code==='KeyG'){e.preventDefault();fullscreen(true);return}pressed[e.code]=true;const k=keys[e.code];if(k){e.preventDefault();held[k]=true;command(k)}}
 onkeyup=e=>{pressed[e.code]=false;held[keys[e.code]]=false}
 onblur=()=>{if(speaker)stopCry();if(p)p.charge=0;held={};pressed={};ids={};joystick=null;if(mode==='play')paused=true}
@@ -137,7 +136,7 @@ cv.onpointerdown=e=>{
    mobile=true;pad=false
    if(mode==='menu'&&!full())fullTouch={id:e.pointerId,toggle:false}
  }
- if(mode==='menu'&&btn)focusItem=max(0,options.indexOf(btn.k))
+ if(btn)selectAction(btn.k)
  if(btn){ids[e.pointerId]=btn.k;held[btn.k]=true;command(btn.k);return}
  if(mode==='menu'||mode==='win'||mode==='dead')return
  if(paused)return
@@ -146,9 +145,9 @@ cv.onpointerdown=e=>{
  else command('attack')
 }
 cv.onpointermove=e=>{
- if(mode==='menu'&&e.pointerType==='mouse'){
+ if(activePanel()&&e.pointerType==='mouse'){
   const pos=xy(e),item=buttons.find(q=>abs(q.x-pos.x)<=q.w/2&&abs(q.y-pos.y)<=q.h/2)
-  if(options.includes(item?.k))focusItem=options.indexOf(item.k)
+  if(item)selectAction(item.k)
  }
  if(joystick?.id===e.pointerId){let v=xy(e);joystick.dx=v.x-joystick.x;joystick.dy=v.y-joystick.y}}
 cv.onpointerup=cv.onpointercancel=e=>{
@@ -159,24 +158,36 @@ cv.onpointerup=cv.onpointercancel=e=>{
  if(joystick?.id===e.pointerId)joystick=null;
  if(e.type==='pointercancel'&&ids[e.pointerId]==='heavy'&&p)p.charge=0
  held[ids[e.pointerId]]=false;delete ids[e.pointerId]}
-let stickHeld=false
+const bindings=['dash','execute','attack','heavy','parry','special',null,null,'next','pause']
 function inputs(){
  ax=(+!!pressed.KeyD)-!!pressed.KeyA;ay=(+!!pressed.KeyS)-!!pressed.KeyW
- let gp=Array.from(navigator.getGamepads?.()||[]).find(Boolean)
+ activePanel()
+ const gp=activeController()
  if(gp){
- let x=gp.axes[0],y=gp.axes[1]
- if(hypot(x,y)>.19){ax=x*1.18;ay=y*1.18;pad=true}
- let nav=gp.buttons[12]?.pressed?-1:gp.buttons[13]?.pressed?1:abs(y)>.65?Math.sign(y):0
- if(!settings.hidden){mixPad(gp,nav);stickHeld=!!nav;return}
- if(mode==='menu'&&nav&&!stickHeld){pad=true;navigate(nav)}
- stickHeld=!!nav
- ;['dash','execute','attack','heavy','parry','special',null,null,'next','pause'].forEach((k,i)=>{
- if(!k)return
- let down=gp.buttons[i]?.pressed
- if(down&&!lastPad[i]){pad=true;held[k]=true;command(paused&&i===3?'settings':mode==='menu'&&i===0?options[focusItem]:mode==='menu'&&i===3?'help':(paused||mode==='dead'||mode==='win')&&i===1?'back':paused&&i===0?'pause':k)}
- if(!down&&lastPad[i])held[k]=false
- lastPad[i]=down})
- }else {if(lastPad[3]){held.heavy=false;if(p)p.charge=0}lastPad=[];pad=false}
+  const x=gp.axes[0]||0,y=gp.axes[1]||0
+  const [dx,dy]=padDirection(gp)
+  const down=Array.from(gp.buttons,b=>b.pressed)
+  if(hypot(x,y)>.19){ax=x*1.18;ay=y*1.18;pad=true}
+  if(down.some(Boolean)||dx||dy)pad=true
+  bindings.forEach((k,i)=>{if(k&&lastPad[i]&&!down[i])held[k]=false})
+  if(!settings.hidden){
+   mixPad(gp,dy,dx)
+   navHeld=dx?'x'+dx:dy?'y'+dy:''
+  }else if(!padMenu(gp,dx,dy)){
+   for(let i=0;i<bindings.length;i++){
+    const k=bindings[i]
+    if(k&&down[i]&&!lastPad[i]){
+     held[k]=true;command(k)
+     if(mode!=='play'||paused)break
+    }
+   }
+  }
+  lastPad=down
+ }else{
+  bindings.forEach((k,i)=>{if(k&&lastPad[i])held[k]=false})
+  if(lastPad[3]&&p)p.charge=0
+  lastPad=[];navHeld='';pad=false
+ }
  if(joystick){ax=joystick.dx/28;ay=joystick.dy/28}
 }
 function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(round(x),round(y),round(w),round(h))}
@@ -318,6 +329,7 @@ function drawEchoes(){
  g.restore()
 }
 function draw(){
+ activePanel()
  buttons=[]
  if((execution||nova)&&mode==='play'){
    if(nova)novaDraw()
@@ -390,6 +402,6 @@ function loop(now){
  present?.(quiet?0:1);requestAnimationFrame(loop)
 }
 box(-wing,0,cv.width,360,'#070913');text('A S H E N    C I R C U I T',320,177,16,gold)
-Promise.all(['judgment','nova','recoil','rift','salute','heresy','corona','dawn','arena','vault','throw','duel','power','aura','slash','eclipse','parryFX','reflectFX','arcFX','flareFX','crashFX','cut','smite','stride','fence',...['hero','boss','fire','run'].flatMap(k=>Array.from({length:['boss','fire'].includes(k)?9:16},(_,i)=>k+i))].map(async id=>{
+Promise.all(['judgment','nova','recoil','rift','salute','heresy','challenge','taunt','corona','dawn','arena','vault','throw','duel','power','aura','slash','eclipse','parryFX','reflectFX','arcFX','flareFX','crashFX','cut','smite','stride','fence',...['hero','boss','fire','run'].flatMap(k=>Array.from({length:['boss','fire'].includes(k)?9:16},(_,i)=>k+i))].map(async id=>{
  let im=art[id]=new Image();im.src='art/'+id+(id==='dawn'?'.webp':'.png');await im.decode()
 })).then(()=>{palettes();ready=true;requestAnimationFrame(loop)})

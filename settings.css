@@ -11,6 +11,6 @@
 #settings input::-moz-range-thumb{background:#fff1c4;width:2.3cqw;height:2.3cqw;transform:rotate(45deg);border:1px solid #bc7e35;border-radius:0}
 #settings footer{display:flex;gap:1.5cqw;margin:2.8cqw 4cqw 3cqw}
 #settings button{flex:1;cursor:pointer;border:1px solid #957549;background:#0c1729;color:#ffebc7;font:bold 2cqw Arial,sans-serif;letter-spacing:.07cqw;text-transform:uppercase;height:6.1cqw}
-#settings button:last-child,#settings button:hover{background:#123e48;color:#fff}
+#settings button:focus,#settings button:hover{background:#123e48;color:#fff}
 #settings button:focus{outline:2px solid #65f7ed}
 #settings p{font:2cqw Arial,sans-serif;color:#bbcddd;margin:2.5cqw 0}

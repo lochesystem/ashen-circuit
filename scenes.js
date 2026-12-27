@@ -6,10 +6,10 @@ function beat(a,b){
 function sceneCamera(){
  let z=1,x=320,y=180
  if(mode==='intro'){
-   const pan=beat(.86,2.42),wide=beat(2.34,introEnd)
+   const pan=beat(.85,2.12),wide=beat(2.49,introEnd)
    z=1+(quiet?.33:1.15)*(1-wide)*(1-.37*pan)
    x=320+(-90+157*pan)*(1-wide)
-   y=180+(41-64*pan)*(1-wide)
+   y=180+(41-92*pan)*(1-wide)
  }else if(mode==='change'){
    const u=beat(0,.74)*(1-beat(1.42,2.1))
    z+=u*(quiet?.17:.55)+(!quiet?.075*beat(.88,.97)*(1-beat(.97,1.29)):0)
@@ -39,17 +39,17 @@ function sceneEdges(){
  shade(-wing,320,cv.width,40,clear,dark,true)
 }
 function ritual(){
- const opening=mode==='intro'
- const i=opening?(age<1.58?0:age<1.72?1:age<2.19?2:age<2.38?1:0):
+ if(mode==='intro')return taunt()
+ const i=
   [.12,.23,.31,.46,.59,.7,.85,.95,1.08,1.17,1.29,1.39,1.52,1.66,1.81,Infinity].findIndex(end=>age<end)
- const right=!opening&&b.x<p.x
+ const right=b.x<p.x
  const core=[103,91,77,67,77,86,102,115,112,111,108,104,91,88,97,112][i]
  const x=b.x,y=b.y
- drawCorona(x,y-core-16,!opening&&age>=.88)
+ drawCorona(x,y-core-16,age>=.88)
  g.save();g.translate(round(x),round(y));if(right)g.scale(-1,1)
  const sx=i%4*224,sy=floor(i/4)*192
  g.drawImage(art.heresy,sx,sy,224,192,-112,-192,224,192)
- if(!opening&&!quiet){
+ if(!quiet){
    const u=beat(.39,.91)*(1-beat(1.35,2.1))
    g.globalCompositeOperation='lighter';g.globalAlpha=.34*u
    g.drawImage(art.heresy,sx,sy,224,192,-112,-192,224,192)
@@ -66,8 +66,9 @@ function ritual(){
 }
 function eiraScene(){
  const fallen=mode==='dead'
- const i=fallen?8+[.28,.55,.81,1.02,1.37,1.61,1.82,Infinity].findIndex(end=>age<end):
-   [.25,.42,.55,.93,1.08,1.58,1.79,Infinity].findIndex(end=>age<end)
+ let i=fallen?8+[.28,.55,.81,1.02,1.37,1.61,1.82,Infinity].findIndex(end=>age<end):
+   [.23,.4,.53,.65,1.07,2.47,2.69,Infinity].findIndex(end=>age<end)
+ if(!fallen&&i===5&&age>1.43&&age<1.86)i=4
  g.save();g.translate(round(p.x),round(p.y))
  if(fallen&&p.leftFall)g.scale(-1,1)
  if(fallen){
@@ -80,10 +81,10 @@ function eiraScene(){
    }
    g.globalAlpha=1
  }
- g.drawImage(art.salute,i%4*112,floor(i/4)*80,112,80,-56,-80,112,80)
- if(!fallen&&!quiet&&i===3){
-   const u=sin(PI*(age-.55)/.38)
-   glow(6,-59,12*u,'#77fdffde');gem(6,-59,2*u,white)
+ g.drawImage(fallen?art.salute:art.challenge,i%4*112,floor(i/4)*80,112,80,-56,-80,112,80)
+ if(!fallen&&!quiet&&i===4&&age<1.07){
+   const u=sin(PI*(age-.65)/.42)
+   glow(33,-50,12*u,'#77fdffde');gem(33,-50,2*u,white)
  }
  g.restore()
 }
@@ -94,4 +95,17 @@ function fallShade(){
  const grad=g.createRadialGradient(p.x,p.y-22,18,p.x,p.y-22,170)
  grad.addColorStop(0,'#00031100');grad.addColorStop(1,'#01030ee6')
  g.fillStyle=grad;g.fillRect(-cv.width,-360,cv.width*2,720);g.restore()
+}
+
+// The gauntlet curls twice while the greatsword stays on his shoulder.
+function taunt(){
+ const beatEnds=[1.21,1.34,1.49,1.76,1.91,2.04,2.15,2.26,2.37,2.46,2.58,2.72,Infinity]
+ const i=[0,1,2,3,4,5,6,5,4,5,6,7,3][beatEnds.findIndex(t=>age<t)]
+ const x=round(b.x),y=round(b.y)
+ drawCorona(x,y-117,false)
+ g.drawImage(art.taunt,i%4*224,floor(i/4)*192,224,192,x-112,y-192,224,192)
+ if(!quiet){
+   const u=beat(1.63,2.11)*(1-beat(2.44,2.89))
+   glow(x-5,y-103,12+12*u,'#ff300586')
+ }
 }
