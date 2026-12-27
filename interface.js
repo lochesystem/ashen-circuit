@@ -54,8 +54,8 @@ const reducedTitle=matchMedia('(prefers-reduced-motion: reduce)')
 function drawTitle(){
  const dx=Math.min(wing,84),w=640+dx,h=round(w*9/16),x=wing-dx
  box(-wing,0,cv.width,360,'#040918')
- g.drawImage(art.dawn,x,-round((h-360)*.18),w,h)
- if(!quiet&&!reducedTitle.matches)livingTitle(x,-round((h-360)*.18),w,h)
+ if(!art.knight||quiet||reducedTitle.matches)g.drawImage(art.dawn,x,-round((h-360)*.18),w,h)
+ else livingTitle(x,-round((h-360)*.18),w,h)
  shade(x,0,100,360,'#040918','#04091800')
  shade(-wing,0,wing+290,360,'#02071590','#02071500')
  shade(-wing,282,cv.width,78,'#01051100','#010511ca',true)
@@ -67,9 +67,22 @@ function mainMenu(){
  drawTitle()
  if(mode==='help'){controls(false);return}
  const x=151-min(wing*.32,32)
- sun(x,33,11)
+ const animated=!quiet&&!reducedTitle.matches
+ g.save()
+ g.translate(x,33)
+ if(animated)g.rotate(.24*time)
+ sun(0,0,11)
+ g.restore()
  for(const d of [-1,1]){line(x+20*d,33,x+86*d,33,'#98734a');gem(x+88*d,33,2,brass)}
- track('ASHEN',x,101,62,2,pale)
+ let gilt=pale
+ if(animated){
+  const u=(time%6.4)/2.2,px=x-175+u*350
+  if(u<1){
+   gilt=g.createLinearGradient(px-40,55,px+30,95)
+   for(const [v,c] of [[0,pale],[.28,'#ffc76e'],[.53,'#fffef2'],[.67,'#fffbe2'],[1,pale]])gilt.addColorStop(v,c)
+  }
+ }
+ track('ASHEN',x,101,62,2,gilt)
  track('CIRCUIT',x+5,133,25,10,white)
  rule(x,149,108)
  const labels=[flag('blade')?'TREINAR LÂMINA':flag('nova')?'VER SUPER NOVA':flag('execute')?'VER EXECUÇÃO':'INICIAR DUELO','TREINAMENTO','TREINAR ECLIPSE','CONTROLES','CONFIGURAÇÕES']
@@ -78,14 +91,14 @@ function mainMenu(){
   if(sel){
    plate(x-101,y-15,202,30,'#102e3af5',brass,7)
    shade(x-95,y-14,190,28,'#5febff18','#2da7b000',true)
-   for(const d of [-1,1]){gem(x+d*91,y,3.6,aqua);glow(x+d*91,y,10,'#00fffb50')}
+   for(const d of [-1,1]){gem(x+d*91,y,3.6,aqua);glow(x+d*91,y,animated?12+4*sin(time*4):10,'#00fffb50')}
   }else box(x-82,y+15,164,1,'#b5986337')
   track(s,x,y+4,12,1.1,sel?white:mist,uiFont)
   buttons.push({x,y,w:206,h:30,k:options[i]})
  })
  if(!mobile||pad)text(pad?'LS / Direcional    A  Confirmar    Y  Controles':'Setas ou WASD    Enter  Confirmar',x,317,9,mist,uiFont)
  track('TWIN TAILS STUDIOS',x,344,9,2,brass,uiFont)
- text('0.5.8',619+edge,350,9,mist,'monospace','right')
+ text('0.5.9',619+edge,350,9,mist,'monospace','right')
  if(ac){
   const blocked=ac.state!=='running'
   action(569+edge,286,114,25,blocked?'enableAudio':'mute',blocked||mute?'ATIVAR SOM':'SILENCIAR',selection==='audio')

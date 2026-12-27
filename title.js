@@ -20,21 +20,14 @@ function titleWind(t){
   shape(upper.concat(lower.reverse()),base)
   shape(upper.concat(edge.reverse()),light)
  }
- // Torn ends of Vesper's cape against the cathedral.
- strip(331,76,-61,13,4,6,1,'#5e0a21','#b0102a')
- strip(310,95,-74,40,5,10,.5,'#53071d','#920728')
- strip(291,147,-48,53,3,8,3,'#420a1a','#811129')
  // Silver flyaways, with different lengths and inertia.
- strip(425,155,73,18,2.8,6,1.3,'#a59aaa','#ffe4d8')
+ strip(397,143,94,32,6,11,1.9,'#8f809a','#d9cfdb')
+ strip(419,167,60,35,5,10,1.72,'#706b83','#aca4b8')
+ strip(393,132,81,12,2.1,8,1.55,'#c1b6c4','#fff5dc')
+ strip(425,155,73,18,2.8,9,1.3,'#a59aaa','#ffe4d8')
  strip(439,166,50,27,2,5,2,'#746f86','#dbcbd3')
  strip(433,176,40,28,1.5,3,3,'#595870','#a9a9be')
  strip(326,159,-23,42,1.05,3,.3,'#d2b6ad','#fff0d2')
- // Wind catches both tails of the turquoise scarf.
- strip(526,248,123,-56,7,12,1.9,'#0b6977','#4ad7d5')
- strip(553,225,90,-31,3,9,2.2,'#169eaa','#79f2ed')
- strip(462,237,116,29,3,8,.1,'#0a525f','#45bdc7')
- strip(491,340,166,-48,13,14,1.4,'#075868','#24acb7')
- strip(448,329,197,-28,4,11,1.7,'#0d7e8c','#53d6d3')
 }
 function titleBlink(t){
  const cycle=t%9.8
@@ -62,14 +55,18 @@ function eclipseSky(t){
  g.globalAlpha=.38+.25*intensity
  glow(447,28,48,'#ff4d1399');glow(572,29,52,'#ff420e99')
  // Short, curling tongues of plasma grow on the exposed solar limb.
- for(let j=0;j<48;j++){
+ for(let j=0;j<68;j++){
   const v=(t*(.68+.14*(j%4))+j*.618)%1
   const a=j%2?-2.92+(j%19)*.044:-1.04+(j%17)*.06
-  const c=cos(a),s=sin(a),x=507+c*72,y=68+s*72
-  const h=sin(v*PI)*(4+j%11),bend=4*sin(j+t*5)
+  const c=cos(a),s=sin(a),x=505+c*65,y=58+s*62
+  const h=sin(v*PI)*(5+j%17),bend=4*sin(j+t*5)
   g.globalAlpha=.72*sin(v*PI)
   shape([[x-s*3,y+c*3],[x+c*h*.5-s*bend,y+s*h*.5+c*bend],[x+c*h+s*bend,y+s*h-c*bend],[x+c*h*.45+s*2,y+s*h*.45-c*2],[x+s*2,y-c*2]],j%3?'#fe681b':'#ffbd34')
  }
+ g.restore()
+}
+function visor(t){
+ g.save();g.globalCompositeOperation='lighter'
  const glare=(.5+.5*cos(t*1.76))**6
  g.globalAlpha=.4+.6*glare
  glow(541,73,21+glare*19,'#ff2104a8')
@@ -112,11 +109,56 @@ function titleLight(t){
  }
 }
 function livingTitle(x,y,w,h){
+ const t=time,breath=sin(t*2.3),push=(1-clamp(t/1.48,0,1))**3
  g.save();g.translate(x,y);g.scale(w/640,h/360)
- eclipseSky(time)
- titleWind(time)
- titleBlink(time)
- titleEmbers(time)
- titleLight(time)
+ g.beginPath();g.rect(0,0,640,360);g.clip()
+ g.imageSmoothingEnabled=true
+ // Push in to the duel, then settle into a slow track across the hall.
+ const z=1.009+.09*push+.01*(1-cos(t*.85))
+ g.translate(422,148);g.scale(z,z);g.translate(-422,-148)
+ g.drawImage(art.choir,0,0,640,360)
+ eclipseSky(t)
+ shade(156,0,250,360,'#030716da','#0a0a1900')
+ g.save()
+ g.translate(5*cos(.76*t)+10*push,2.7*sin(t*1.61))
+ cloak(t)
+ glow(450,173,88,'#160e22ce')
+ g.drawImage(art.knight,0,0,640,360)
+ visor(t)
+ g.restore()
+ titleEmbers(t)
+ g.save()
+ g.translate(-5*cos(.76*t)-10*push,-2.8*breath+5*push)
+ scarf(t)
+ g.drawImage(art.duelist,0,0,640,360)
+ titleWind(t)
+ g.save();g.globalCompositeOperation="lighter";g.globalAlpha=.18+.22*(.5+.5*sin(t*2.4))
+ glow(390,120,56,"#ff944e99");glow(470,175,34,"#ff5a2a65");g.restore()
+ titleBlink(t)
+ const charge=(.5+.5*sin(1.43*t))**4
+ g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.2+.74*charge
+ glow(235,320,60,'#269aff60')
+ line(117,359,259,309,'#80eaff',1)
+ for(let i=0;i<14;i++){
+  const v=(t*.83+i*.618)%1,px=163+i*7+8*v
+  g.globalAlpha=sin(PI*v)*charge
+  gem(px,345-i*2.6-v*(11+i%6*6),i%3?1:1.8,ice)
+ }
+ g.restore()
+ titleLight(t)
+ pennant(t,silk,365,393,337,-77,41,41,3.3)
+ pennant(t,silk,377,380,315,-93,10,40,3.24)
+ g.restore()
+ g.save();g.globalCompositeOperation='lighter'
+ for(let j=0;j<42;j++){
+  const v=(t*(.12+j%6*.023)+j*.618)%1
+  const px=260+(j*97)%383+v*52+sin(7*v+j)*14,py=390-435*v
+  if(px>313&&px<440&&py>130&&py<241)continue
+  g.globalAlpha=sin(PI*v)*.8
+  const size=j%6===0?2.6:1
+  if(size>1)glow(px,py,14,'#ff45098b')
+  shape([[px-1,py+size],[px,py-size],[px+size*1.6,py-size*1.7],[px+1,py]],j%3?'#ff6a1a':'#ffd993')
+ }
+ g.restore()
  g.restore()
 }

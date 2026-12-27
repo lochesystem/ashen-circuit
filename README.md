@@ -1,4 +1,4 @@
-# Ashen Circuit • 0.5.8
+# Ashen Circuit • 0.5.9
 
 Uma batalha em pixel art contra Vesper, o Carrasco Divino. Twin Tails Studios.
 
@@ -10,7 +10,7 @@ No GameSir, use o analógico esquerdo ou o direcional, A para confirmar e B para
 
 ## Duelo
 
-O desafio inicial pode ser pulada por toque ou comando. Vesper muda de fase com 55% de vida. Na derrota, a cena em câmera lenta termina antes de habilitar a revanche. A revanche entra direto na luta.
+O desafio inicial pode ser pulado por toque ou comando. Vesper muda de fase com 55% de vida. Na derrota, a cena em câmera lenta termina antes de habilitar a revanche. A revanche entra direto na luta.
 
 ## Lâmina do Juízo
 

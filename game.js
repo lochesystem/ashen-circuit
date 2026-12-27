@@ -402,6 +402,6 @@ function loop(now){
  present?.(quiet?0:1);requestAnimationFrame(loop)
 }
 box(-wing,0,cv.width,360,'#070913');text('A S H E N    C I R C U I T',320,177,16,gold)
-Promise.all(['judgment','nova','recoil','rift','salute','heresy','challenge','taunt','corona','dawn','arena','vault','throw','duel','power','aura','slash','eclipse','parryFX','reflectFX','arcFX','flareFX','crashFX','cut','smite','stride','fence',...['hero','boss','fire','run'].flatMap(k=>Array.from({length:['boss','fire'].includes(k)?9:16},(_,i)=>k+i))].map(async id=>{
- let im=art[id]=new Image();im.src='art/'+id+(id==='dawn'?'.webp':'.png');await im.decode()
-})).then(()=>{palettes();ready=true;requestAnimationFrame(loop)})
+Promise.all(['judgment','nova','recoil','rift','salute','heresy','challenge','taunt','corona','dawn','choir','arena','vault','throw','duel','power','aura','slash','eclipse','parryFX','reflectFX','arcFX','flareFX','crashFX','cut','smite','stride','fence',...['hero','boss','fire','run'].flatMap(k=>Array.from({length:['boss','fire'].includes(k)?9:16},(_,i)=>k+i))].map(async id=>{
+ let im=art[id]=new Image();im.src='art/'+id+(id==='dawn'||id==='choir'?'.webp':'.png');await im.decode()
+})).then(()=>{palettes();titleLayers();ready=true;requestAnimationFrame(loop)})
