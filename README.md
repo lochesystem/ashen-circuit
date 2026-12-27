@@ -1,8 +1,10 @@
-# Ashen Circuit • 0.5.7
+# Ashen Circuit • 0.5.8
 
 Uma batalha em pixel art contra Vesper, o Carrasco Divino. Twin Tails Studios.
 
 ## Menus
+
+O eclipse, o vento e as brasas no menu respeitam a preferência de movimento reduzido do sistema e o modo de efeitos mínimos da pausa.
 
 No GameSir, use o analógico esquerdo ou o direcional, A para confirmar e B para voltar. Na pausa, B ou Start retoma o duelo. Use esquerda e direita nas fileiras de botões e para ajustar o volume. No teclado, use as setas ou WASD, Enter e Esc.
 

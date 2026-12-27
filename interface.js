@@ -50,16 +50,17 @@ function action(x,y,w,h,k,s,on=false,key=''){
  if(key)text(key,x+w/2-24,y+3,9,on?aqua:brass)
  buttons.push({x,y,w,h,k})
 }
+const reducedTitle=matchMedia('(prefers-reduced-motion: reduce)')
 function drawTitle(){
  const dx=Math.min(wing,84),w=640+dx,h=round(w*9/16),x=wing-dx
  box(-wing,0,cv.width,360,'#040918')
  g.drawImage(art.dawn,x,-round((h-360)*.18),w,h)
+ if(!quiet&&!reducedTitle.matches)livingTitle(x,-round((h-360)*.18),w,h)
  shade(x,0,100,360,'#040918','#04091800')
  shade(-wing,0,wing+290,360,'#02071590','#02071500')
  shade(-wing,282,cv.width,78,'#01051100','#010511ca',true)
- if(!quiet){
-  glow(x+w*.847,h*.195-round((h-360)*.18),28+6*sin(time*3),'#ff1c0059')
-  motes()
+ if(!quiet&&!reducedTitle.matches){
+  g.save();g.globalAlpha=.4;motes();g.restore()
  }
 }
 function mainMenu(){
@@ -84,7 +85,7 @@ function mainMenu(){
  })
  if(!mobile||pad)text(pad?'LS / Direcional    A  Confirmar    Y  Controles':'Setas ou WASD    Enter  Confirmar',x,317,9,mist,uiFont)
  track('TWIN TAILS STUDIOS',x,344,9,2,brass,uiFont)
- text('0.5.7',619+edge,350,9,mist,'monospace','right')
+ text('0.5.8',619+edge,350,9,mist,'monospace','right')
  if(ac){
   const blocked=ac.state!=='running'
   action(569+edge,286,114,25,blocked?'enableAudio':'mute',blocked||mute?'ATIVAR SOM':'SILENCIAR',selection==='audio')
