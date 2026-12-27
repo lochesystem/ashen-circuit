@@ -59,11 +59,12 @@ function bossState(state,d){b.state=state;b.rem=b.len=d}
 function damage(amount,post){
  b.hp=max(training?1:0,b.hp-amount);b.blink=.105;b.calm=2
  if(b.state!=="break")b.post+=post*.8
- if(b.hp<=0){mode='win';age=0;shots=[];impact(80,'#ff6138',b.x,b.y-67,.13);sound('boom');return}
+ if(b.hp<=0){mode='win';age=0;shots=[];sound('groan');impact(80,'#ff6138',b.x,b.y-67,.13);sound('boom');return}
  if(phase===1&&b.hp<=cfg.life*.55&&!training){
  casts=[];phase=2;mode='change';age=0;shots=[];b.post=0;p.hit=null;p.charge=0;queue=[];bossState('wait',1)
  sound('boom');return}
- if(b.post>=100&&b.state!=='break'){bossState('break',3);b.post=100;shots=[];say('POSTURA QUEBRADA');sound('boom');impact(32,'#ffb648',b.x,b.y-42,.1)}
+ if(b.post>=100&&b.state!=='break'){bossState('break',3);b.post=100;shots=[];say('POSTURA QUEBRADA');sound('groan');sound('boom');impact(32,'#ffb648',b.x,b.y-42,.1)}
+ else if(amount>0)sound('pain')
 }
 function defend(elapsed){return elapsed<cfg.perfect?2:elapsed<cfg.guard?1:0}
 // A dash can carry Eira clear of a narrow strike before its damage tick.
@@ -177,6 +178,8 @@ function player(dt){
  }
  else p.walk=0}
 }
+// move order matches moves[]. A multi-hit pattern has one lead vocal.
+const attackVoices=['hah','die','hyah','hrah','burn','begone','kneel','perish','fall','judgment','hyah','rage','burn']
 function wind(id,step=0){
  const [name,kind,d,r,...more]=moves[id]
  Object.assign(b,{id,kind,name,r,step,a:dir(b,p),target:{x:p.x,y:p.y},origin:{x:b.x,y:b.y},red:['fall','seal','wave','eclipse'].includes(kind)})
@@ -275,7 +278,8 @@ function ai(dt){
    }
  }else if(b.state==='wind'){
    // Hold the planted position until the actual strike or takeoff.
-   if(b.id===1&&b.rem<=.44&&b.rem+dt>.44)sound('die')
+   const lead=b.kind==='fall'?.76:[1,4,5,6,7,9,11,12].includes(b.id)?.44:.16
+   if(!b.step&&b.rem<=lead&&b.rem+dt>lead)sound(attackVoices[b.id])
    if(b.kind==='fall'&&b.rem<=.54){
      b.from={x:b.x,y:b.y};b.to={...b.target}
      burst('dust',b.x,b.y,b.a+PI,35);sound('dash');bossState('travel',.54);return
@@ -338,10 +342,10 @@ function advanceExecution(dt){
    const i=e.hits++
    b.hp=max(training?1:0,b.hp-f.damage[i])
    e.hold=[.042,.05,.095][i]
-   sound('cut');sound(i===2?'boom':'ting')
+   sound('cut');sound(i===2?'boom':'ting');sound('stab'+i)
  }
  if(prev<f.grab&&e.age>=f.grab)sound('guard')
- if(prev<f.toss&&e.age>=f.toss){sound('slash');sound('dash')}
+ if(prev<f.toss&&e.age>=f.toss){sound('enough');sound('slash');sound('dash')}
  if(!e.landed&&e.age>=f.land){e.landed=true;sound('boom')}
  if(e.age<f.end)return
  p.x=clamp(b.x+e.side*179,31-wing,609+wing)
@@ -368,7 +372,7 @@ function tick(dt){
  fx=fx.filter(f=>f.life>0);echo=echo.filter(f=>(f.life-=dt)>0)
  if(mode==='intro'){p.walk=age<1.1?1:0;p.stride=min(55,age*50);p.a=dir(p,b);p.faceRight=true;p.x=170+55*min(1,age/1.1)}
  if(mode==='intro'&&age>2.6){mode='play';age=0}
- if(mode==='change'){if(age-dt<.48&&age>=.48)sound('roar');if(age-dt<.88&&age>=.88){impact(74,'#ff572e',b.x,b.y-64,.1);sound('boom');music.currentTime=32}
+ if(mode==='change'){if(age-dt<.48&&age>=.48)sound('roar');if(age-dt<.88&&age>=.88){impact(74,'#ff572e',b.x,b.y-64,.1);sound('boom')}
  if(age>2.1){mode='play';age=0;p.guard=9;p.inv=.4}}
  if(mode!=='play')return
  if(execution){advanceExecution(dt);return}

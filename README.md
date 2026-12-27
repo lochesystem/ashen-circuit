@@ -1,6 +1,12 @@
-# Ashen Circuit • 0.4.0
+# Ashen Circuit • 0.5.0
 
 Uma batalha em pixel art contra Vesper, o Carrasco Divino. Twin Tails Studios.
+
+## Música e vozes
+
+A abertura toca Sanctum. O duelo começa com Verdict e muda para Heresy na explosão da transformação. As três faixas voltam ao início em loop. Se o navegador bloquear áudio automático, toque em Ativar som ou pressione uma seta no menu. M silencia o jogo.
+
+Cada um dos 13 padrões de Vesper tem uma fala ou esforço vocal. Ele reage aos golpes, à quebra de postura e a cada estocada da execução. O arremesso tem uma fala própria. Use o treino para ouvir os ataques individualmente.
 
 ## Interface e voz de Vesper
 
@@ -60,13 +66,13 @@ Observe a postura, a espada e o ritmo de Vesper. Apare o contato nos primeiros 8
 - motion.js seleciona as poses pelo deslocamento e pelo tempo de cada golpe. Os atlas stride, cut e smite contêm 12 quadros cada. O atlas fence contém 16 quadros de Eira.
 - Rode `node tests/motion.cjs` para verificar o contato durante o avanço e o salto. Para comparar versões, rode `node tests/movement.cjs` informando opcionalmente o caminho do combat.js anterior.
 - display.js aplica uma passada opcional em WebGL 2 para luz e vinheta. Arquivos locais e dispositivos incompatíveis usam Canvas 2D.
-- art contém as poses, arena, ilustração e trilha original. Os efeitos de combate são sintetizados pelo Web Audio.
+- art contém as poses, arena, ilustração e as trilhas originais. Os efeitos de combate são sintetizados pelo Web Audio.
 - Rode `node tests/duel.cjs` para verificar a lógica sem abrir o navegador.
 
 Combine parâmetros como `?skip=1&phase=2&god=1`. Outros parâmetros incluem training=1, debug=1, hitbox=1, slow=1 e canvas=1. O treino repete um padrão por vez e impede morte. O modo hitbox exibe o alcance do jogador e raios de referência. O duelo e o treino usam a mesma preparação corporal, sem trajetórias ou contagem regressiva.
 
 ## Limites deste protótipo
 
-As animações usam poses compartilhadas e espelhamento. Corrida e ataque têm conjuntos direcionais reduzidos. A mão da espada pode inverter ao mudar de lado. A trilha usa uma composição contínua e reposicionamento na transformação. O desempenho e o mapeamento de controles precisam de validação em aparelhos físicos.
+As animações usam poses compartilhadas e espelhamento. Corrida e ataque têm conjuntos direcionais reduzidos. A mão da espada pode inverter ao mudar de lado. O desempenho e o mapeamento de controles precisam de validação em aparelhos físicos.
 
 Próxima versão sugerida — ampliar as poses intermediárias e as diagonais, ajustar o tempo de defesa com relatos de jogadores e validar o desempenho em Android.

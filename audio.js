@@ -1,0 +1,118 @@
+'use strict'
+// One clock for loop points, track transitions and Vesper's voice bank.
+const scores={},cries={},voiceFiles=['roar','die','vesper']
+let ac,voiceLoad,scoreBus,currentScore,speaker,preview=null
+let pendingPain=0
+let lastDie=-20,lastEffort=-20,lastPain=-20,painIndex=0
+const cues={
+ hah:[0,.63],hyah:[1,.60],kneel:[2,1.44],burn:[3,1.61],fall:[4,1.24],
+ judgment:[5,1.23],hrah:[6,.86],perish:[7,1.42],ugh:[8,.65],gah:[9,.73],
+ ah:[10,.66],groan:[11,1.8],enough:[12,1.24],rage:[13,1.68],begone:[14,1.44]
+}
+function scoreName(){
+ if(mode==='menu'||mode==='help')return 'sanctum'
+ return phase===2&&(mode!=='change'||age>=.88)?'heresy':'verdict'
+}
+async function loadClip(id,bank){
+ try{
+  const response=await fetch('art/'+id+'.mp3')
+  if(!response.ok)throw Error(response.status)
+  bank[id]=await ac.decodeAudioData(await response.arrayBuffer())
+ }catch(err){console.warn('Áudio indisponível:',id,err)}
+}
+function prepareAudio(){
+ if(ac||!window.AudioContext)return
+ ac=new AudioContext()
+ scoreBus=ac.createGain()
+ scoreBus.gain.value=0
+ scoreBus.connect(ac.destination)
+ loadClip('sanctum',scores)
+ voiceLoad=Promise.all(voiceFiles.map(id=>loadClip(id,cries)))
+ loadClip('verdict',scores)
+ loadClip('heresy',scores)
+}
+function unlock(){
+ prepareAudio()
+ if(ac&&ac.state!=='running')ac.resume().catch(()=>{})
+}
+function syncAudio(){
+ if(!ac)return
+ if(speaker&&(paused||mute||(preview?mode!=='help':!['play','change','win','dead'].includes(mode))))stopCry()
+ const name=scoreName(),now=ac.currentTime
+ if(ac.state!=='running')return
+ if(pendingPain){
+  if(now>pendingPain||paused||mute||mode!=='play'||execution)pendingPain=0
+  else if(!speaker){pendingPain=0;cry('pain')}
+ }
+ if(scores[name]&&currentScore?.name!==name){
+  const old=currentScore,fade=name==='heresy'?.28:.78
+  const src=ac.createBufferSource(),level=ac.createGain()
+  src.loop=true;src.buffer=scores[name]
+  src.connect(level).connect(scoreBus)
+  level.gain.setValueAtTime(0,now)
+  level.gain.linearRampToValueAtTime(1,now+(old?fade:.17))
+  src.start()
+  currentScore={src,level,name}
+  if(old){
+   const volume=old.level.gain
+   const start=volume.value
+   volume.cancelScheduledValues(now)
+   volume.setValueAtTime(start,now)
+   volume.linearRampToValueAtTime(0,now+fade)
+   old.src.stop(now+fade+.01)
+  }
+ }
+ const target=mute||document.hidden?0:paused?.13:speaker?.21:mode==='win'||mode==='dead'?.22:.39
+ if(scoreBus.target!==target){
+  scoreBus.target=target
+  scoreBus.gain.setTargetAtTime(target,now,target===0?.008:speaker?.034:.15)
+ }
+}
+function stopCry(){
+ preview=null
+ if(!speaker)return
+ const {level,src}=speaker
+ speaker=null
+ level.gain.setTargetAtTime(0,ac.currentTime,.009)
+ src.stop(ac.currentTime+.04)
+}
+function cry(id,demo=false){
+ if(!ac||ac.state!=='running'||mute||paused)return
+ const now=ac.currentTime
+ let priority=2,rate=1,vol=.67
+ if(id==='pain'){
+  if(now-lastPain<.64)return
+  if(speaker?.priority>1){
+   // Keep a recent hit audible just after an attack, never interrupt a word.
+   if(speaker.priority===2)pendingPain=now+.26
+   return
+  }
+  id=['ugh','ah','gah'][painIndex++%3]
+  lastPain=now;priority=1;vol=.57
+ }else if(id.startsWith('stab')){
+  const n=Number(id.slice(-1))
+  id=['ah','ugh','gah'][n]
+  priority=5;rate=[1.17,1.12,.91][n];vol=.78
+ }else if(['roar','enough','groan','rage'].includes(id)){
+  priority=id==='enough'?5:4;vol=.74
+ }else if(!demo){
+  if(now-lastEffort<.86)return
+  if(id==='die'&&now-lastDie<10)id='hrah'
+ }
+ if(!demo&&speaker&&speaker.priority>priority)return
+ const cue=cues[id],buffer=cue?cries.vesper:cries[id]
+ if(!buffer)return
+ if(priority===2&&!demo)lastEffort=now
+ if(id==='die'&&!demo)lastDie=now
+ stopCry()
+ pendingPain=0
+ const src=ac.createBufferSource(),level=ac.createGain()
+ speaker={src,level,id,priority}
+ if(demo)preview=id
+ level.gain.value=vol
+ src.buffer=buffer;src.playbackRate.value=rate
+ src.connect(level).connect(ac.destination)
+ src.onended=()=>{if(src===speaker?.src){speaker=null;preview=null}}
+ if(cue)src.start(now,cue[0]*2,cue[1])
+ else src.start(now,0,id==='die'?1.72:2.38)
+}

@@ -1,44 +1,10 @@
 'use strict'
 const cv=document.querySelector('canvas'),g=cv.getContext('2d',{alpha:false}),gold='#ffda94',ice='#78faff',white='#fffae9',red='#ff6347',art={}
 g.imageSmoothingEnabled=false
-const music=new Audio('art/liturgy.mp3');music.loop=true;music.volume=.37
-let ac,mute=false,ready=false,mobile=matchMedia('(pointer:coarse)').matches,pad=false,joystick=null,ids={},pressed={},buttons=[],lastPad=[],noShake=false
-function unlock(){
- if(!window.AudioContext)return
- if(!ac){
-  ac=new AudioContext()
-  voiceLoad=Promise.all(voiceFiles.map(name=>fetch('art/'+name+'.mp3').then(r=>r.arrayBuffer())
-    .then(data=>ac.decodeAudioData(data)).then(buffer=>{cries[name]=buffer})
-    .catch(()=>console.warn('Voz indisponível:',name))))
- }
- if(ac.state==='suspended')ac.resume()
- if(!mute&&music.paused)music.play().catch(()=>{})
-}
-// Short voice clips are decoded once after the first user gesture.
-const cries={},voiceFiles=['roar','die']
-let speaker,voiceTime=-20,preview=null,voiceLoad
-function stopCry(){
- preview=null
- if(speaker){speaker.stop();speaker=null}
- music.volume=.37
-}
-function cry(id,demo=false){
- if(!cries[id]||(mute&&!demo)||paused||ac.state!=='running')return
- if(!demo&&id==='die'&&ac.currentTime-voiceTime<10)return
- stopCry()
- const src=ac.createBufferSource(),gain=ac.createGain()
- speaker=src
- if(demo)preview=id
- else voiceTime=ac.currentTime
- gain.gain.value=id==='die'?.68:.74
- src.buffer=cries[id];src.connect(gain).connect(ac.destination)
- music.volume=.21
- src.onended=()=>{if(src===speaker){speaker=null;preview=null;music.volume=.37}}
- src.start()
-}
+let mute=false,ready=false,mobile=matchMedia('(pointer:coarse)').matches,pad=false,joystick=null,ids={},pressed={},buttons=[],lastPad=[],noShake=false
 function sound(k){
  if(!ac||mute)return
- if(voiceFiles.includes(k)){cry(k);return}
+ if(voiceFiles.includes(k)||Object.hasOwn(cues,k)||k==='pain'||k.startsWith('stab')){cry(k);return}
  if(k==='evade'){
    // A filtered air sweep with a short, high glass overtone.
    const now=ac.currentTime,d=.36,n=ac.createBuffer(1,round(ac.sampleRate*d),ac.sampleRate)
@@ -115,10 +81,11 @@ function command(k){
  if(!ready)return
  if(mode==='menu'&&['attack','train','eclipse','dash','pause','execute','parry','special','heavy'].includes(k)&&fullTouch===null)fullscreen()
  unlock()
- if(k==='mute'){mute=!mute;music.muted=mute;if(mute)stopCry();return}
+ if(k==='enableAudio'){mute=false;return}
+ if(k==='mute'){mute=!mute;if(mute)stopCry();syncAudio();return}
  if(mode==='help'&&['hearRoar','hearDie','parry','special'].includes(k)){
    if(!ac)return
-
+   mute=false
    const id=k==='hearDie'||k==='special'?'die':'roar'
    voiceLoad.then(()=>{if(mode==='help')cry(id,true)})
    return
@@ -387,12 +354,20 @@ function draw(){
  if((mode==='win'||mode==='dead')&&age>.53)resultScreen()
 }
 let present;try{present=display(cv)}catch(err){console.warn(err)}
+prepareAudio()
+for(const event of ['keydown','pointerdown','pointerup','touchend']){
+ window.addEventListener(event,unlock,{capture:true,passive:true})
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){stopCry();ac?.suspend().catch(()=>{})}
+ else unlock()
+})
 let last=performance.now(),acc=0
 function loop(now){
- inputs();if(speaker&&(paused||(mute&&!preview)||(preview?mode!=='help':!['play','change'].includes(mode))))stopCry()
+ inputs()
  acc+=min(.1,(now-last)/1000)*rate;last=now
  while(acc>=1/120){tick(1/120);acc-=1/120}
- draw();present?.(quiet?0:1);requestAnimationFrame(loop)
+ syncAudio();draw();present?.(quiet?0:1);requestAnimationFrame(loop)
 }
 box(-wing,0,cv.width,360,'#070913');text('A S H E N    C I R C U I T',320,177,16,gold)
 Promise.all(['dawn','arena','vault','throw','duel','power','aura','slash','eclipse','parryFX','reflectFX','arcFX','flareFX','crashFX','cut','smite','stride','fence',...['hero','boss','fire','run'].flatMap(k=>Array.from({length:['boss','fire'].includes(k)?9:16},(_,i)=>k+i))].map(async id=>{

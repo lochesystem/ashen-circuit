@@ -86,7 +86,11 @@ function mainMenu(){
  })
  if(!mobile||pad)text(pad?'Direcional    A  Selecionar    Y  Controles':'Setas   Selecionar    ENTER   Confirmar',x,317,9,mist,uiFont)
  track('TWIN TAILS STUDIOS',x,344,9,2,brass,uiFont)
- text('0.4.0',619+edge,350,9,mist,'monospace','right')
+ text('0.5.0',619+edge,350,9,mist,'monospace','right')
+ if(ac){
+  const blocked=ac.state!=='running'
+  action(569+edge,286,114,25,blocked?'enableAudio':'mute',blocked||mute?'ATIVAR SOM':'SILENCIAR',blocked)
+ }
  fullscreenUI()
 }
 function controls(pausing){
