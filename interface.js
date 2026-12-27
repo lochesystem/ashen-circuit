@@ -50,7 +50,7 @@ function action(x,y,w,h,k,s,on=false,key=''){
  buttons.push({x,y,w,h,k})
 }
 let focusItem=0
-const options=['attack','train','eclipse','help']
+const options=['attack','train','eclipse','help','settings']
 function navigate(step){focusItem=(focusItem+step+options.length)%options.length}
 function drawTitle(){
  const dx=Math.min(wing,84),w=640+dx,h=round(w*9/16),x=wing-dx
@@ -73,20 +73,20 @@ function mainMenu(){
  track('ASHEN',x,101,62,2,pale)
  track('CIRCUIT',x+5,133,25,10,white)
  rule(x,149,108)
- const labels=[flag('execute')?'VER EXECUÇÃO':'INICIAR DUELO','TREINAMENTO','TREINAR ECLIPSE','CONTROLES']
+ const labels=[flag('execute')?'VER EXECUÇÃO':'INICIAR DUELO','TREINAMENTO','TREINAR ECLIPSE','CONTROLES','CONFIGURAÇÕES']
  labels.forEach((s,i)=>{
-  const y=188+i*34,sel=i===focusItem
+  const y=174+i*31,sel=i===focusItem
   if(sel){
    plate(x-101,y-15,202,30,'#102e3af5',brass,7)
    shade(x-95,y-14,190,28,'#5febff18','#2da7b000',true)
    for(const d of [-1,1]){gem(x+d*91,y,3.6,aqua);glow(x+d*91,y,10,'#00fffb50')}
   }else box(x-82,y+15,164,1,'#b5986337')
   track(s,x,y+4,12,1.1,sel?white:mist,uiFont)
-  buttons.push({x,y,w:206,h:32,k:options[i]})
+  buttons.push({x,y,w:206,h:30,k:options[i]})
  })
  if(!mobile||pad)text(pad?'Direcional    A  Selecionar    Y  Controles':'Setas   Selecionar    ENTER   Confirmar',x,317,9,mist,uiFont)
  track('TWIN TAILS STUDIOS',x,344,9,2,brass,uiFont)
- text('0.5.1',619+edge,350,9,mist,'monospace','right')
+ text('0.5.2',619+edge,350,9,mist,'monospace','right')
  if(ac){
   const blocked=ac.state!=='running'
   action(569+edge,286,114,25,blocked?'enableAudio':'mute',blocked||mute?'ATIVAR SOM':'SILENCIAR',blocked)
@@ -116,9 +116,10 @@ function controls(pausing){
  text('GameSir em modo Xbox     •     LS = analógico esquerdo     •     G = tela cheia',320,239,10,mist,uiFont)
  text('Apare ou esquive no último instante e revide. Quebre a postura dourada para executar.',320,260,11,pale,uiFont)
  if(pausing){
-  action(147,296,122,30,'fx',quiet?'FX REDUZIDOS':'FX NORMAIS')
-  action(320,296,168,33,'pause','CONTINUAR',true)
-  action(493,296,122,30,'back','MENU')
+  action(128,296,124,30,'settings','AJUSTES',false,pad?'Y':'O')
+  action(248,296,100,30,'fx',quiet?'FX MÍN.':'FX ON')
+  action(371,296,128,33,'pause','CONTINUAR',true)
+  action(505,296,108,30,'back','MENU')
  }else{
   action(147,296,135,30,'hearRoar','RUGIDO',preview==='roar',pad?'LB':mobile?'':'K')
   action(320,296,162,33,'back','VOLTAR',true)
@@ -177,7 +178,7 @@ function statusBars(){
  shade(0,0,228,56,'#020711ed','#02071100')
  plate(30,7,171,37,'#050b17dc','#866445')
  g.save();g.beginPath();g.arc(30,26,20,0,TAU);g.clip()
- g.drawImage(art.dawn,596,215,297,297,9,5,43,43);g.restore()
+ g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(art.eira,8,4,44,44);g.restore()
  ring(30,26,21,brass,2);ring(30,26,19,'#fff4ca90')
  gem(30,47,3,aqua)
  track('EIRA',58,18,12,2,white,roman,'left')

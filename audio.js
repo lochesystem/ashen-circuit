@@ -27,12 +27,33 @@ async function loadClip(id,bank){
   bank[id]=await ac.decodeAudioData(await response.arrayBuffer())
  }catch(err){console.warn('Áudio indisponível:',id,err)}
 }
+const buses={}
+function setupMixer(){
+ for(const key of volumeKeys){
+  const node=ac.createGain()
+  node.gain.value=volumes[key]/100
+  node.connect(key==='master'?ac.destination:buses.master)
+  buses[key]=node
+ }
+ scoreBus.connect(buses.music)
+}
+function applyLevels(){
+ for(const key of volumeKeys){
+  const node=buses[key]
+  if(!node)continue
+  const value=key==='master'&&mute?0:volumes[key]/100
+  if(node.target!==value){
+   node.target=value
+   node.gain.setTargetAtTime(value,ac.currentTime,.012)
+  }
+ }
+}
 function prepareAudio(){
  if(ac||!window.AudioContext)return
  ac=new AudioContext()
  scoreBus=ac.createGain()
  scoreBus.gain.value=0
- scoreBus.connect(ac.destination)
+ setupMixer()
  loadClip('sanctum',scores)
  voiceLoad=Promise.all(voiceFiles.map(id=>loadClip(id,cries)))
  loadClip('verdict',scores)
@@ -44,7 +65,8 @@ function unlock(){
 }
 function syncAudio(){
  if(!ac)return
- if(speaker&&(paused||mute||(preview?mode!=='help':!['play','change','win','dead'].includes(mode))))stopCry()
+ applyLevels()
+ if(speaker&&((paused&&settings.hidden)||mute||(preview?settings.hidden&&mode!=='help':!['play','change','win','dead'].includes(mode))))stopCry()
  const name=scoreName(),now=ac.currentTime
  if(ac.state!=='running')return
  if(pendingPain){
@@ -69,7 +91,7 @@ function syncAudio(){
    old.src.stop(now+fade+.01)
   }
  }
- const target=mute||document.hidden?0:paused?.13:(mode==='win'||mode==='dead')?.25:name==='sanctum'?.39:.52
+ const target=mute||document.hidden?0:paused&&settings.hidden?.13:(mode==='win'||mode==='dead')?.25:name==='sanctum'?.39:.52
  if(scoreBus.target!==target){
   scoreBus.target=target
   scoreBus.gain.setTargetAtTime(target,now,target===0?.008:.15)
@@ -84,7 +106,7 @@ function stopCry(){
  src.stop(ac.currentTime+.04)
 }
 function cry(id,demo=false){
- if(!ac||ac.state!=='running'||mute||paused)return
+ if(!ac||ac.state!=='running'||mute||(paused&&!demo))return
  const now=ac.currentTime
  let priority=2
  if(id==='pain'){
@@ -118,7 +140,7 @@ function cry(id,demo=false){
  if(demo)preview=id
  level.gain.value=voiceGain[id]
  src.buffer=buffer
- src.connect(level).connect(ac.destination)
+ src.connect(level).connect(buses.voice)
  src.onended=()=>{if(src===speaker?.src){speaker=null;preview=null}}
  if(cue)src.start(now,cue[0]*2,cue[1])
  else src.start(now,0,id==='die'?1.72:2.38)

@@ -14,11 +14,11 @@ function sound(k){
    src.buffer=n;filter.type='bandpass';filter.Q.value=2.2
    filter.frequency.setValueAtTime(5200,now);filter.frequency.exponentialRampToValueAtTime(320,now+d)
    v.gain.setValueAtTime(.001,now);v.gain.linearRampToValueAtTime(.54,now+.024);v.gain.exponentialRampToValueAtTime(.001,now+d)
-   src.connect(filter).connect(v).connect(ac.destination);src.start()
+   src.connect(filter).connect(v).connect(buses.effects);src.start()
    const o=ac.createOscillator(),chime=ac.createGain()
    o.frequency.setValueAtTime(1820,now);o.frequency.exponentialRampToValueAtTime(1280,now+.09)
    chime.gain.setValueAtTime(.075,now);chime.gain.exponentialRampToValueAtTime(.0001,now+.32)
-   o.connect(chime).connect(ac.destination);o.start();o.stop(now+.32)
+   o.connect(chime).connect(buses.effects);o.start();o.stop(now+.32)
    return
  }
  let metallic=['perfect','guard','ting'].includes(k)
@@ -27,16 +27,16 @@ function sound(k){
  for(let i=0;i<3;i++){
  let o=ac.createOscillator(),v=ac.createGain(),a=f*[1,1.48,2.53][i]
  o.type=metallic?'sine':i?'triangle':'sine';o.frequency.setValueAtTime(a,now);o.frequency.exponentialRampToValueAtTime(a*(metallic?1.01:.17),now+d*.81)
- v.gain.setValueAtTime((metallic?.067:.14)/(1+i),now);v.gain.exponentialRampToValueAtTime(.0001,now+d);o.connect(v).connect(ac.destination);o.start();o.stop(now+d)
+ v.gain.setValueAtTime((metallic?.067:.14)/(1+i),now);v.gain.exponentialRampToValueAtTime(.0001,now+d);o.connect(v).connect(buses.effects);o.start();o.stop(now+d)
  }
  {
  let n=ac.createBuffer(1,round(ac.sampleRate*d),ac.sampleRate),a=n.getChannelData(0)
  for(let i=0;i<a.length;i++)a[i]=(2*random()-1)*(1-i/a.length)**5
- let s=ac.createBufferSource(),l=ac.createBiquadFilter(),v=ac.createGain();s.buffer=n;l.type='bandpass';l.frequency.setValueAtTime(f*6,now);l.frequency.exponentialRampToValueAtTime(f,now+d*.45);v.gain.value=k==='boom'?1:.42;s.connect(l).connect(v).connect(ac.destination);s.start()
+ let s=ac.createBufferSource(),l=ac.createBiquadFilter(),v=ac.createGain();s.buffer=n;l.type='bandpass';l.frequency.setValueAtTime(f*6,now);l.frequency.exponentialRampToValueAtTime(f,now+d*.45);v.gain.value=k==='boom'?1:.42;s.connect(l).connect(v).connect(buses.effects);s.start()
  }}
 // Touch activation is granted on pointerup. Gamepad polling may lack
 // browser activation, so the fullscreen control stays available in play.
-const root=document.getElementById('stage')
+const root=document.getElementById('stage'),portrait=document.getElementById('portrait')
 // Keep the original center and pixel density. The arena
 // surface grows equally on both sides and both canvases share its CSS size.
 let edge=0
@@ -46,6 +46,9 @@ function fitStage(){
  root.style.setProperty('--height',height+'px')
  fitCombat(max(0,round((width*360/height-640)/2)))
  edge=max(0,wing-18)
+ // Resolve the portrait at screen resolution, independently of arena pixels.
+ const sx=width/(640+2*wing),sy=height/360
+ Object.assign(portrait.style,{left:(wing-edge+30)*sx+'px',top:(root.clientHeight-height)/2+26*sy+'px',width:37*sx+'px',height:37*sy+'px'})
  if(cv.width!==640+2*wing){
    cv.width=640+2*wing
    g.imageSmoothingEnabled=false
@@ -78,9 +81,10 @@ async function fullscreen(toggle=false){
  finally{fullPending=false}
 }
 function command(k){
- if(!ready)return
+ if(!ready||!settings.hidden)return
  if(mode==='menu'&&['attack','train','eclipse','dash','pause','execute','parry','special','heavy'].includes(k)&&fullTouch===null)fullscreen()
  unlock()
+ if(k==='settings'){openMix();return}
  if(k==='enableAudio'){mute=false;return}
  if(k==='mute'){mute=!mute;if(mute)stopCry();syncAudio();return}
  if(mode==='help'&&['hearRoar','hearDie','parry','special'].includes(k)){
@@ -102,15 +106,18 @@ function command(k){
  }
  if(k!=='next'||mode==='help')act(k)
 }
-const keys={KeyJ:'attack',KeyK:'parry',KeyL:'heavy',KeyE:'execute',KeyI:'special',Space:'dash',Enter:'attack',Escape:'pause',KeyM:'mute',KeyF:'fx',KeyV:'eclipse',KeyT:'train',KeyN:'next',KeyH:'help'}
-onkeydown=e=>{if(e.repeat)return
+const keys={KeyO:'settings',KeyJ:'attack',KeyK:'parry',KeyL:'heavy',KeyE:'execute',KeyI:'special',Space:'dash',Enter:'attack',Escape:'pause',KeyM:'mute',KeyF:'fx',KeyV:'eclipse',KeyT:'train',KeyN:'next',KeyH:'help'}
+onkeydown=e=>{if(e.repeat||!settings.hidden||settings.contains(e.target))return
  if(mode==='menu'&&['ArrowUp','ArrowDown'].includes(e.code)){e.preventDefault();navigate(e.code==='ArrowUp'?-1:1);return}
  if(mode==='menu'&&e.code==='Enter'){command(options[focusItem]);return}
  if(e.code==='KeyG'){e.preventDefault();fullscreen(true);return}pressed[e.code]=true;const k=keys[e.code];if(k){e.preventDefault();held[k]=true;command(k)}}
 onkeyup=e=>{pressed[e.code]=false;held[keys[e.code]]=false}
 onblur=()=>{if(speaker)stopCry();if(p)p.charge=0;held={};pressed={};ids={};joystick=null;if(mode==='play')paused=true}
 const xy=e=>{let r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width-wing,y:(e.clientY-r.top)*360/r.height}}
+// Prevent a compatibility mouse click on a panel opened by the same touch.
+cv.addEventListener("touchstart",e=>{if(!settings.hidden&&e.cancelable)e.preventDefault()},{passive:false})
 cv.onpointerdown=e=>{
+ e.preventDefault()
  cv.setPointerCapture(e.pointerId);const pos=xy(e)
  let btn=buttons.find(q=>q.w?abs(q.x-pos.x)<=q.w/2&&abs(q.y-pos.y)<=q.h/2:dist(q,pos)<=q.r)
  if(btn?.k==='screen'){
@@ -152,12 +159,13 @@ function inputs(){
  let x=gp.axes[0],y=gp.axes[1]
  if(hypot(x,y)>.19){ax=x*1.18;ay=y*1.18;pad=true}
  let nav=gp.buttons[12]?.pressed?-1:gp.buttons[13]?.pressed?1:abs(y)>.65?Math.sign(y):0
+ if(!settings.hidden){mixPad(gp,nav);stickHeld=!!nav;return}
  if(mode==='menu'&&nav&&!stickHeld){pad=true;navigate(nav)}
  stickHeld=!!nav
  ;['dash','execute','attack','heavy','parry','special',null,null,'next','pause'].forEach((k,i)=>{
  if(!k)return
  let down=gp.buttons[i]?.pressed
- if(down&&!lastPad[i]){pad=true;held[k]=true;command(mode==='menu'&&i===0?options[focusItem]:mode==='menu'&&i===3?'help':(paused||mode==='dead'||mode==='win')&&i===1?'back':paused&&i===0?'pause':k)}
+ if(down&&!lastPad[i]){pad=true;held[k]=true;command(paused&&i===3?'settings':mode==='menu'&&i===0?options[focusItem]:mode==='menu'&&i===3?'help':(paused||mode==='dead'||mode==='win')&&i===1?'back':paused&&i===0?'pause':k)}
  if(!down&&lastPad[i])held[k]=false
  lastPad[i]=down})
  }else {if(lastPad[3]){held.heavy=false;if(p)p.charge=0}lastPad=[];pad=false}
@@ -367,9 +375,12 @@ function loop(now){
  inputs()
  acc+=min(.1,(now-last)/1000)*rate;last=now
  while(acc>=1/120){tick(1/120);acc-=1/120}
- syncAudio();draw();present?.(quiet?0:1);requestAnimationFrame(loop)
+ syncAudio();draw()
+ const showFace=mode==='play'&&!paused&&!execution
+ if(portrait.hidden===showFace)portrait.hidden=!showFace
+ present?.(quiet?0:1);requestAnimationFrame(loop)
 }
 box(-wing,0,cv.width,360,'#070913');text('A S H E N    C I R C U I T',320,177,16,gold)
-Promise.all(['dawn','arena','vault','throw','duel','power','aura','slash','eclipse','parryFX','reflectFX','arcFX','flareFX','crashFX','cut','smite','stride','fence',...['hero','boss','fire','run'].flatMap(k=>Array.from({length:['boss','fire'].includes(k)?9:16},(_,i)=>k+i))].map(async id=>{
+Promise.all(['eira','corona','dawn','arena','vault','throw','duel','power','aura','slash','eclipse','parryFX','reflectFX','arcFX','flareFX','crashFX','cut','smite','stride','fence',...['hero','boss','fire','run'].flatMap(k=>Array.from({length:['boss','fire'].includes(k)?9:16},(_,i)=>k+i))].map(async id=>{
  let im=art[id]=new Image();im.src='art/'+id+(id==='dawn'?'.webp':'.png');await im.decode()
 })).then(()=>{palettes();ready=true;requestAnimationFrame(loop)})

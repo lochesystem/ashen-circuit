@@ -1,0 +1,17 @@
+#portrait{position:absolute;z-index:1;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%)}
+#settings:not([hidden]){position:absolute;inset:0;z-index:2;background:#020510ba;display:grid;place-items:center}
+#settings section{width:min(81vw,138vh);container-type:inline-size;background:linear-gradient(145deg,#101e31fa,#060b17 68%);border:1px solid #ca9c61;box-shadow:0 0 0 4px #080914,0 0 0 5px #94704d,0 15px 48px #000a;color:#fce7bd;text-align:center}
+#settings h2{margin:3.5cqw 0 1.6cqw;font:bold 4.3cqw Georgia,serif;letter-spacing:.5cqw}
+#settings .rule{background:linear-gradient(90deg,transparent,#cb995a,transparent);margin:0 auto 2cqw;width:79%;height:1px}
+#settings .rule:after{content:"";display:block;margin:auto;background:#ffd491;width:1.3cqw;height:1.3cqw;transform:translateY(-50%) rotate(45deg)}
+#settings label{display:grid;grid-template-columns:30% 57% 13%;align-items:center;text-align:left;font:bold 2.45cqw Arial,sans-serif;margin:0 4cqw;padding:0 2cqw;min-height:7.6cqw;border-bottom:1px solid #ffffff12;color:#dde8ed}
+#settings label:focus-within{background:#0e3645;box-shadow:inset .5cqw 0 #65f7ed;color:white}
+#settings output{text-align:right;font: bold 2.35cqw monospace;color:#ffe2a3}
+#settings input{margin:0;width:100%;appearance:none;outline:0;cursor:pointer;background:linear-gradient(90deg,#65f7ed var(--level),#293748 var(--level)) center/100% .95cqw no-repeat;height:6.6cqw}
+#settings input::-webkit-slider-thumb{appearance:none;background:#fff1c4;width:2.3cqw;height:2.3cqw;transform:rotate(45deg);border:1px solid #bc7e35;box-shadow:0 0 1cqw #05070c}
+#settings input::-moz-range-thumb{background:#fff1c4;width:2.3cqw;height:2.3cqw;transform:rotate(45deg);border:1px solid #bc7e35;border-radius:0}
+#settings footer{display:flex;gap:1.5cqw;margin:2.8cqw 4cqw 3cqw}
+#settings button{flex:1;cursor:pointer;border:1px solid #957549;background:#0c1729;color:#ffebc7;font:bold 2cqw Arial,sans-serif;letter-spacing:.07cqw;text-transform:uppercase;height:6.1cqw}
+#settings button:last-child,#settings button:hover{background:#123e48;color:#fff}
+#settings button:focus{outline:2px solid #65f7ed}
+#settings p{font:2cqw Arial,sans-serif;color:#bbcddd;margin:2.5cqw 0}

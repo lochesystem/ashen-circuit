@@ -175,6 +175,25 @@ function pose(){
  }
  return {id,i,air,right}
 }
+// Screen blend retains the open space between the gilt rays.
+function drawCorona(x,y,erupt){
+ const r=erupt?79:61,pulse=quiet?0:sin(time*3)
+ g.save()
+ g.translate(round(x),round(y))
+ glow(0,0,r,erupt?'#f7411166':'#be602425')
+ g.globalCompositeOperation='screen'
+ g.imageSmoothingEnabled=true
+ if(!quiet)g.rotate(.085*sin(time*.84))
+ g.globalAlpha=erupt?.93:.69
+ g.drawImage(art.corona,-r,-r,r*2,r*2)
+ if(erupt){
+  for(let i=0;i<8;i++){
+   const a=i*PI/4,d=r*(i%2?.68:.71)
+   glow(cos(a)*d,sin(a)*d,15+2*pulse,'#ff3904bc')
+  }
+ }
+ g.restore()
+}
 function bossDraw(){
  let {id,i,air,right}=pose(),{x,y}=b
  const s=b.state,w=s==='wind',a=s==='swing',k=b.kind
@@ -182,13 +201,7 @@ function bossDraw(){
  let h=y-air-(id==='eclipse'?[108,94,78,63,82,99,109,118,117,122,126,108,99,84,92,114][i]:id==='stride'?81:97)
  if(mode!=='win'&&s!=='break'){
    const erupt=phase===2&&(mode!=='change'||age>.86)
-   glow(x,h,74,erupt?'#fc3a188a':'#ec64132b')
-   for(let j=0;j<12;j++){
-     let ang=time*.65+j*TAU/12,r=erupt?59+sin(j+time*4)*6:43
-     ring(x,h,r,erupt?'#ff6035':'#c89958',2,ang,ang+.36)
-     ring(x,h,r+4,gold,1,ang,ang+.19)
-     if(erupt)line(x+cos(ang)*r,h+sin(ang)*r,x+cos(ang)*(r+14),h+sin(ang)*(r+14),red,2)
-   }
+   drawCorona(x,h,erupt)
  }
  if(mode==='win'||s==='break'||mode==='change'){
    let n=mode==='change'?(age<.5?4:8):5

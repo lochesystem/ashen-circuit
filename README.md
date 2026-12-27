@@ -1,6 +1,10 @@
-# Ashen Circuit • 0.5.1
+# Ashen Circuit • 0.5.2
 
 Uma batalha em pixel art contra Vesper, o Carrasco Divino. Twin Tails Studios.
+
+## Configurações
+
+Abra Configurações no menu ou Ajustes na pausa (tecla O ou Y na pausa no GameSir). Altere volume geral, música, efeitos e voz de Vesper por toque, mouse ou setas. No controle, use o direcional, X para ouvir a voz e B para voltar. Os percentuais são salvos no navegador. Padrão restaura a mixagem original.
 
 ## Música e vozes
 
