@@ -73,7 +73,7 @@ function mainMenu(){
  track('ASHEN',x,101,62,2,pale)
  track('CIRCUIT',x+5,133,25,10,white)
  rule(x,149,108)
- const labels=[flag('nova')?'VER SUPER NOVA':flag('execute')?'VER EXECUÇÃO':'INICIAR DUELO','TREINAMENTO','TREINAR ECLIPSE','CONTROLES','CONFIGURAÇÕES']
+ const labels=[flag('blade')?'TREINAR LÂMINA':flag('nova')?'VER SUPER NOVA':flag('execute')?'VER EXECUÇÃO':'INICIAR DUELO','TREINAMENTO','TREINAR ECLIPSE','CONTROLES','CONFIGURAÇÕES']
  labels.forEach((s,i)=>{
   const y=174+i*31,sel=i===focusItem
   if(sel){
@@ -86,7 +86,7 @@ function mainMenu(){
  })
  if(!mobile||pad)text(pad?'Direcional    A  Selecionar    Y  Controles':'Setas   Selecionar    ENTER   Confirmar',x,317,9,mist,uiFont)
  track('TWIN TAILS STUDIOS',x,344,9,2,brass,uiFont)
- text('0.5.3',619+edge,350,9,mist,'monospace','right')
+ text('0.5.4',619+edge,350,9,mist,'monospace','right')
  if(ac){
   const blocked=ac.state!=='running'
   action(569+edge,286,114,25,blocked?'enableAudio':'mute',blocked||mute?'ATIVAR SOM':'SILENCIAR',blocked)

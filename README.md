@@ -1,6 +1,10 @@
-# Ashen Circuit • 0.5.3
+# Ashen Circuit • 0.5.4
 
 Uma batalha em pixel art contra Vesper, o Carrasco Divino. Twin Tails Studios.
+
+## Lâmina do Juízo
+
+Abra `?blade=1` e escolha Treinar lâmina para praticar o parry contra o projétil. A preparação na fase I dura 630 ms. A lâmina percorre 384 pixels por segundo e conserva o alcance de 680 pixels. O fogo atrás da lâmina é apenas visual.
 
 ## Super Nova
 

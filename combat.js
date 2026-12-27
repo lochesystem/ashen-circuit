@@ -17,9 +17,10 @@ function move(o,a,d){
  o.x=clamp(o.x,(o===b?49:31)-wing,(o===b?591:609)+wing)
  o.y=clamp(o.y,o===b?111:95,o===b?306:313)
 }
+const judgmentSpeed=384,judgmentLife=680/judgmentSpeed
 const moves=[
  ['Sentença','arc',.78,138],['Guilhotina','line',.94,240],['Trindade','arc',.73,140,.43,.79],
- ['Peregrinação','rush',.88,305],['Selo vermelho','seal',1.03,138],['Lâmina do juízo','shot',.73,650],
+ ['Peregrinação','rush',.88,305],['Selo vermelho','seal',1.03,138],['Lâmina do juízo','shot',.63,650],
  ['Falso veredito','arc',1.24,155],['Liturgia carmesim','arc',.68,151,.4,.43,.72,.4],
  ['Queda celestial','fall',1.06,89],['Cruz da condenação','cross',.84,640,.58],
  ['Procissão','rush',.86,252,.73,.7],['Ruptura','wave',.8,350],['Eclipse','eclipse',1.38,640]]
@@ -292,7 +293,7 @@ function ai(dt){
        b.touched=false;b.ghost=-1;bossState('travel',max(.1,dist(b.from,b.to)/1030));sound('slash');return
      }
      cast();bossState('swing',.185);sound(b.red?'boom':'slash')
-     if(b.kind==='shot'||b.kind==='wave')shots.push({x:b.x,y:b.y,a:b.a,wave:b.kind==='wave',speed:272,life:2.5,r:0})
+     if(b.kind==='shot'||b.kind==='wave')shots.push({x:b.x,y:b.y,a:b.a,wave:b.kind==='wave',speed:judgmentSpeed,life:b.kind==='wave'?2.5:judgmentLife,r:0})
      else{
        const hit=threatened(inside)
        if(b.kind==='arc'||b.kind==='line'){

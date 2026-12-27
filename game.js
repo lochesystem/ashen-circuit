@@ -101,6 +101,10 @@ function command(k){
  if(k==='train'){training=!training;start(true);return}
  if(k==='back'){if(speaker)stopCry();focusItem=0;execution=nova=null;paused=false;mode='menu';training=false;return}
  if(k==='next'&&training&&mode==='play'&&!paused){chosen=(chosen+1)%moves.length;start(true);return}
+ if(mode==='menu'&&flag('blade')&&(k==='attack'||k==='dash')){
+   training=true;chosen=5;start(true);p.x=161;p.y=233;b.x=479;b.y=210
+   p.a=dir(p,b);wind(5);return
+ }
  if(mode==='menu'&&flag('nova')&&(k==='attack'||k==='dash')){
    training=true;chosen=0;start(true);p.x=238;p.y=248;b.x=380;b.y=224
    p.e=100;wind(0);act('special');return
@@ -354,7 +358,7 @@ function draw(){
  for(let s of shots){
  missileFX(s)
  if(s.wave){ring(s.x,s.y,s.r,red,5);ring(s.x,s.y,s.r+4,gold)}
- else if(!s.back){glow(s.x,s.y-20,32,red+'be');ring(s.x,s.y-20,13,red,6,s.a-1.55,s.a+1.55);ring(s.x,s.y-20,12,white,2,s.a-1.5,s.a+1.5)}
+
  }
  details(false)
  if(labelTime>0)text(lastHit,clamp(p.x,61-wing,579+wing),max(56,p.y-72),11,lastHit==='ESQUIVA PERFEITA'?ice:gold)
@@ -387,6 +391,6 @@ function loop(now){
  present?.(quiet?0:1);requestAnimationFrame(loop)
 }
 box(-wing,0,cv.width,360,'#070913');text('A S H E N    C I R C U I T',320,177,16,gold)
-Promise.all(['nova','recoil','rift','eira','corona','dawn','arena','vault','throw','duel','power','aura','slash','eclipse','parryFX','reflectFX','arcFX','flareFX','crashFX','cut','smite','stride','fence',...['hero','boss','fire','run'].flatMap(k=>Array.from({length:['boss','fire'].includes(k)?9:16},(_,i)=>k+i))].map(async id=>{
+Promise.all(['judgment','nova','recoil','rift','eira','corona','dawn','arena','vault','throw','duel','power','aura','slash','eclipse','parryFX','reflectFX','arcFX','flareFX','crashFX','cut','smite','stride','fence',...['hero','boss','fire','run'].flatMap(k=>Array.from({length:['boss','fire'].includes(k)?9:16},(_,i)=>k+i))].map(async id=>{
  let im=art[id]=new Image();im.src='art/'+id+(id==='dawn'?'.webp':'.png');await im.decode()
 })).then(()=>{palettes();ready=true;requestAnimationFrame(loop)})

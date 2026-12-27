@@ -220,8 +220,8 @@ function missileFX(s){
    }
    return
  }
- if(quiet)return
  if(s.wave){
+   if(quiet)return
    let radius=s.r
    ring(s.x,s.y,radius,'#ff472b45',17)
    for(let j=0;j<32;j++){
@@ -230,14 +230,25 @@ function missileFX(s){
      if(q.x<-30||q.x>670||q.y<-24||q.y>390)continue
      stampFX('crashFX',3+floor((j+time*17)%5),q.x,q.y,clamp(radius*.32,15,67),42,ang+PI/2,.83)
    }
- }else{
-   let q=at(s,s.a,-19)
-   stampFX('arcFX',4+floor(time*19)%4,q.x,q.y-19,55,64,s.a)
-   for(let j of [-1,1]){
-     let v=at(s,s.a+j*PI/2,10),end=at(v,s.a,-44)
-     fireLine(v.x,v.y-20,end.x,end.y-20,1.5)
+   return
+ }
+ // The bright leading edge sits 90% across each cell. Keep it at the
+ // collision point even while the fiery tail is growing out of the sword.
+ const age=max(0,judgmentLife-s.life)
+ const w=quiet?61:57+24*min(1,age/.13)
+ const q=at(s,s.a,-w*.40)
+ const frame=floor(age*30)%12
+ if(!quiet){
+   glow(s.x,s.y-20,24,'#ff861d87')
+   glow(s.x,s.y+2,27,'#ff490532')
+   for(let j=0;j<11;j++){
+     const u=(j*.618+age*1.94)%1
+     const tail=at(s,s.a,-w*(.29+u*.81))
+     const point=at(tail,s.a+PI/2,(j%2?1:-1)*(3+11*u+6*sin(j*31+3*u)))
+     box(point.x,point.y-20,1+2*(1-u),1+(1-u),j%3?'#ff7721cb':'#ffd886e5')
    }
  }
+ stampFX('judgment',frame,q.x,q.y-20,w,quiet?56:75,s.a)
 }
 
 // Derive the two combo palettes once at load time, with no per-frame filters.
